@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>部品供給 呼び出し</title>
 <style>
-/* ===== サイバーSF・スペースHUD風（ver 2026-12-08o）
+/* ===== サイバーSF・スペースHUD風（ver 2026-12-08p）
    動きは transform／opacity だけ（GPUで軽く動く）。「動きを減らす」設定の端末では止める。 ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#00f0ff;--cy2:#38bdf8;--bg1:#060d18;--bg2:#0b1628;--line:rgba(0,240,255,.35);--glow:0 0 .5rem rgba(0,240,255,.55)}
@@ -120,13 +120,82 @@ main{flex:1;overflow:auto;padding:.7rem}
 .go-b{background:#16a34a}.ng-b{background:#b45309}.ok-b{background:#0284c7;box-shadow:0 0 .6rem rgba(56,189,248,.5)}
 table{width:100%;border-collapse:collapse;background:rgba(6,13,24,.7)}th,td{padding:.45rem .5rem;border-bottom:1px solid #1e3a5f;text-align:left;font-size:.95rem}th{color:#7dd3fc}
 .sum{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.7rem}.sum div{background:rgba(11,22,40,.9);box-shadow:inset 0 0 0 1px var(--line);padding:.5rem 1rem}.sum b{font-size:1.5rem;color:var(--cy)}
-#andon{position:fixed;inset:0;background:#facc15;color:#111;display:none;flex-direction:column;gap:.8rem;z-index:90;padding:1rem;animation:an .6s infinite;overflow:auto}
+/* ===== 呼び出し画面（あんどん）：宇宙指令センター風 HUD =====
+   色は待ち時間で変わる：呼び出し中＝黄 → 黄色にする分をこえると橙 → 赤にする分をこえると赤（点滅も速くなる）
+   枠の点滅（#andon::after）は「動きを減らす」設定でも止めない */
+#andon{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:1rem;z-index:90;overflow:auto;color:#f1f5f9;
+  padding:max(1.2rem,env(safe-area-inset-top)) max(1.4rem,env(safe-area-inset-right)) 1.6rem max(1.4rem,env(safe-area-inset-left));
+  --ac:#facc15;--ac2:rgba(250,204,21,.55);--sp:1.1s;
+  background:radial-gradient(ellipse 60% 45% at 18% 28%,rgba(124,58,237,.38),transparent 70%),radial-gradient(ellipse 55% 45% at 85% 72%,rgba(14,165,233,.32),transparent 70%),
+    radial-gradient(ellipse 70% 40% at 50% 105%,rgba(219,39,119,.28),transparent 70%),radial-gradient(ellipse at 50% 40%,#0c1a36 0%,#050b18 75%)}
 #andon.on{display:flex}
-@keyframes an{50%{background:#dc2626;color:#fff}}
-#andon h2{margin:0;font-size:2.2rem;text-align:center}
-#andon .card{background:rgba(255,255,255,.92);color:#111;border-radius:1rem;padding:.8rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.8rem}
-#andon .card .m{flex:1 1 12rem}#andon .card .m b{font-size:1.9rem}#andon .card .m div{font-size:1.1rem}
-#andon .card button{min-height:5rem;font-size:1.6rem;background:#16a34a;color:#fff;min-width:11rem;border-radius:.8rem}
+#andon.lv-y{--ac:#fb923c;--ac2:rgba(251,146,60,.6);--sp:.8s}
+#andon.lv-r{--ac:#ef4444;--ac2:rgba(239,68,68,.65);--sp:.5s}
+#andon::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.55;
+  background:repeating-radial-gradient(circle at 50% 45%,transparent 0 9vmax,rgba(0,240,255,.10) 9vmax calc(9vmax + 1px)),
+    linear-gradient(rgba(0,240,255,.07) 1px,transparent 1px) 0 0/3.2rem 3.2rem,linear-gradient(90deg,rgba(0,240,255,.07) 1px,transparent 1px) 0 0/3.2rem 3.2rem}
+#andon::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:3;
+  box-shadow:inset 0 0 0 .4rem var(--ac),inset 0 0 3.5rem .6rem var(--ac2);animation:apulse var(--sp) ease-in-out infinite}
+@keyframes apulse{50%{opacity:.18}}
+#andon>*{position:relative;z-index:1;width:100%;max-width:44rem;flex:none}
+.an-stars{position:fixed!important;left:0;top:0;width:2px!important;height:2px;border-radius:50%;box-shadow:var(--sh1);opacity:.8;z-index:0!important}
+.an-scan{position:fixed!important;left:0;top:0;height:16vh;max-width:none!important;pointer-events:none;z-index:2!important;
+  background:linear-gradient(transparent,var(--ac2),transparent);opacity:.22;animation:scan 2.6s linear infinite}
+@keyframes scan{from{transform:translateY(-20vh)}to{transform:translateY(110vh)}}
+.an-radar{position:fixed!important;left:1.4rem;bottom:1.4rem;width:clamp(5rem,16vmin,9rem)!important;aspect-ratio:1;border-radius:50%;z-index:0!important;opacity:.55;
+  background:repeating-radial-gradient(circle,transparent 0 18%,rgba(0,240,255,.45) 18% calc(18% + 1px)),linear-gradient(rgba(0,240,255,.4),rgba(0,240,255,.4)) 50% 0/1px 100% no-repeat,linear-gradient(90deg,rgba(0,240,255,.4),rgba(0,240,255,.4)) 0 50%/100% 1px no-repeat;
+  box-shadow:0 0 0 1px rgba(0,240,255,.5)}
+.an-radar::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(0,240,255,.55),transparent 25%);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-height:700px){.an-radar{display:none}}
+/* ヘッダー */
+.an-hd{display:flex;align-items:center;gap:.8rem;padding:.7rem 1.1rem;background:rgba(6,16,34,.85);border:2px solid rgba(0,240,255,.6);box-shadow:0 0 1rem rgba(0,240,255,.35),inset 0 0 1rem rgba(0,240,255,.15)}
+.an-hd svg.sat{width:2.6rem;height:2.6rem;flex:none}
+.an-hd .tt{flex:1;min-width:0}
+.an-hd .tt b{display:block;font-size:clamp(1.4rem,4.6vw,2rem);line-height:1.2}
+.an-hd .tt small{display:block;font-size:.8rem;letter-spacing:.12em;color:#7dd3fc}
+.an-pulse{width:.9rem;height:.9rem;border-radius:50%;flex:none;background:var(--ac);box-shadow:0 0 .8rem var(--ac);animation:apulse var(--sp) ease-in-out infinite}
+.an-ecg{width:clamp(4rem,18vw,9rem);height:2rem;overflow:hidden;flex:none;position:relative}
+.an-ecg svg{position:absolute;left:0;top:0;width:200%;height:100%;animation:ecg 1.6s linear infinite}
+@keyframes ecg{to{transform:translateX(-50%)}}
+.an-n{flex:none;font-size:1.5rem;font-weight:800;color:var(--ac);min-width:2.6rem;text-align:center;border:2px solid var(--ac);padding:0 .4rem}
+/* 呼び出しカード */
+.an-card{background:rgba(6,16,34,.9);border:2px solid rgba(0,240,255,.7);padding:1.1rem 1.2rem 1.2rem;
+  box-shadow:0 0 1.4rem rgba(0,240,255,.35),inset 0 0 1.6rem rgba(0,240,255,.12);display:flex;flex-direction:column;gap:.9rem;--cc:#facc15}
+.an-card.lv-y{--cc:#fb923c;border-color:#fb923c;box-shadow:0 0 1.4rem rgba(251,146,60,.45),inset 0 0 1.6rem rgba(251,146,60,.12)}
+.an-card.lv-r{--cc:#ef4444;border-color:#ef4444;box-shadow:0 0 1.6rem rgba(239,68,68,.55),inset 0 0 1.6rem rgba(239,68,68,.15)}
+.an-tgt{position:relative;display:flex;align-items:center;justify-content:center;padding:.6rem 3.2rem;
+  background:radial-gradient(circle at 50% 50%,rgba(0,240,255,.14),transparent 62%),repeating-radial-gradient(circle at 50% 50%,transparent 0 2.4rem,rgba(0,240,255,.12) 2.4rem calc(2.4rem + 1px))}
+.an-tgt::before,.an-tgt::after{content:"";position:absolute;top:50%;width:2.2rem;height:1px;background:repeating-linear-gradient(90deg,#7dd3fc 0 2px,transparent 2px 6px)}
+.an-tgt::before{left:.2rem}.an-tgt::after{right:.2rem}
+.an-br{position:absolute;top:8%;bottom:8%;width:1.1rem;border:3px solid var(--cc);filter:drop-shadow(0 0 .4rem var(--cc))}
+.an-br.l{left:2.6rem;border-right:0}.an-br.r{right:2.6rem;border-left:0}
+.an-code{font-size:clamp(3.4rem,15vw,7rem);font-weight:900;letter-spacing:.06em;line-height:1.05;color:#fff;text-shadow:0 0 1rem rgba(0,240,255,.8),0 0 .2rem #fff;word-break:break-all;text-align:center}
+.an-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:.6rem;font-size:1.15rem;color:#cbd5e1}
+.an-met{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid rgba(0,240,255,.35);border-bottom:1px solid rgba(0,240,255,.35)}
+.an-met>div{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.6rem .3rem;text-align:center;font-size:1.05rem;color:#cbd5e1}
+.an-met>div+div{border-left:1px solid rgba(0,240,255,.3)}
+.an-met svg{width:2.2rem;height:2.2rem}
+.an-met b{font-size:clamp(1.3rem,4.4vw,1.8rem);color:#fff}
+.an-met .w svg{color:var(--cc)}.an-card.lv-y .an-met .w b,.an-card.lv-r .an-met .w b{color:var(--cc)}
+.an-from{text-align:center;font-size:.85rem;letter-spacing:.14em;color:#7dd3fc}
+/* 「行きます」：大きく。長押し（0.6秒）で決定＝通りがかりに触れただけでは押されない */
+.an-go{position:relative;overflow:hidden;width:100%;min-height:6.4rem;display:flex;align-items:center;justify-content:center;gap:1rem;touch-action:none;
+  background:linear-gradient(180deg,#065f46,#064e3b);border:3px solid #34d399;border-radius:.6rem;color:#fff;
+  box-shadow:0 0 1.4rem rgba(52,211,153,.55),inset 0 0 1.2rem rgba(52,211,153,.3);transition:transform .12s}
+.an-go .fill{position:absolute;inset:0;background:linear-gradient(90deg,#10b981,#6ee7b7);transform:scaleX(0);transform-origin:0 50%;transition:transform .15s;z-index:0}
+.an-go.hold{transform:scale(.97)}
+.an-go.hold .fill{transform:scaleX(1);transition:transform .6s linear}
+.an-go>span:not(.fill){position:relative;z-index:1}
+.an-go .lb b{display:block;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.15}
+.an-go .lb small{display:block;font-size:.9rem;letter-spacing:.08em;color:#d1fae5}
+.an-go .chev{font-size:2rem;font-weight:900;color:#6ee7b7;letter-spacing:-.3em;text-shadow:0 0 .6rem #34d399;animation:chev 1.2s ease-in-out infinite}
+.an-go .chev.r2{animation-direction:reverse}
+@keyframes chev{50%{opacity:.35}}
+/* 何件もあるときは、2件目からは少し小さく */
+.an-card.sub .an-code{font-size:clamp(2.4rem,9vw,4rem)}
+.an-card.sub .an-go{min-height:5.2rem}
+@media (max-width:560px){.an-ecg{display:none}.an-hd small{letter-spacing:.04em}.an-met b{font-size:1.2rem}.an-tgt{padding:.6rem 2.6rem}.an-br.l{left:1.6rem}.an-br.r{right:1.6rem}}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:100;padding:1rem}
 .box{background:#0b1628;border:1px solid var(--line);box-shadow:0 0 2rem rgba(0,240,255,.2);border-radius:.6rem;padding:1.2rem;max-width:34rem;width:100%;max-height:92vh;overflow:auto}
 .box h3{margin:0 0 .6rem;font-size:1.4rem}
@@ -197,7 +266,7 @@ table{width:100%;border-collapse:collapse;background:rgba(6,13,24,.7)}th,td{padd
 
 #toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:#e0f7ff;color:#04121f;padding:.8rem 1.4rem;border-radius:2rem;font-weight:700;font-size:1.15rem;z-index:200;display:none;max-width:92vw;text-align:center;box-shadow:0 0 1rem rgba(0,240,255,.6)}
 label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}#andon{animation:an .6s infinite!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}#andon::after,.an-pulse{animation:apulse var(--sp) ease-in-out infinite!important}
   .es-earth{transform:none}.es-ui{opacity:1;transform:none}.es-fw,.es-burst{display:none}.es-dot{opacity:1}.es-ring i{opacity:.5}}
 </style>
 </head>
@@ -205,7 +274,7 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 <div id="bg"><div class="stars s1"></div><div class="stars s2"></div><div class="ring"></div><div class="ring r2"></div><div class="planet"></div></div>
 <div id="app">
  <header>
-  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08o</small></h1>
+  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08p</small></h1>
   <span class="chip" id="cName"><span class="dot" style="background:#38bdf8"></span><span></span></span>
   <span class="chip ng hide" id="cWake" role="button"><span class="dot"></span><span></span></span>
   <span class="chip" id="cConn"><span class="dot"></span><span></span></span>
@@ -232,22 +301,22 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 
 <script>
 /* =====================================================================
-   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08o
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08p
    ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
    ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
    ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
    ===================================================================== */
-const VER='2026-12-08o';
+const VER='2026-12-08p';
 const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
 const SIREN_MS=1700;
 const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
 
 /* ---------- 言葉（日本語・インドネシア語・タガログ語・英語） ---------- */
 const L={
-ja:{title:'部品供給 呼び出し',roles:{pick:'集荷',lift:'リフトマン',office:'事務所'},search:'さがす（背番・品番・置き場）',noparts:'背番がありません。⚙でExcelを読み込んでください。',nopartsNet:'背番一覧をサーバーから取りに行っています。まだ出ないときは、どれか1台で ⚙ から Excel を一度だけ読み込んでください（全部の端末に出ます）。',up:'パレット',ub:'箱',boxu:'箱',askcall:'この部品を呼びますか？',no:'やめる',call:'呼ぶ',called:'呼びました：',dup:'もう呼んでいます',mine:'この端末で呼んでいるもの',wait:'呼び出し中',go:'運んでいます',cancel:'取消',gob:'行きます',done:'届けた',nocalls:'いま呼び出しはありません',andon:'部品の呼び出し',waitm:'分待ち',loc:'置き場',ok:'つながっている',ng:'つながっていません',wakeng:'画面が消えます（タッチ）',test:'テスト（この端末だけ）',s1:'画面をタッチして開始',s2:'呼び出しの音を鳴らすために必要です',tcalls:'今日の呼び出し',avg:'届くまでの平均',times:'回',min:'分',csv:'記録をCSVで保存',th:['呼んだ','背番','品番','数','端末','受けた','届けた','待ち(分)','状態'],states:{wait:'呼び出し中',go:'運搬中',done:'届けた',cancel:'取消'},onlyc:'取り消せるのは呼んだ端末だけです',onlyl:'届けられるのは「行きます」を押した人だけです',gos:'行きます',dones:'届けました',cans:'取り消しました',cask:'取り消しますか？',saved:'保存しました',keyerr:'合言葉がちがいます',urlerr:'URLの形がちがいます',xerr:'ファイルを読めませんでした',loaded:'背番を読み込みました：',pn:'品番',since:'に呼出',tb:'テスト：',other:'その他',mexp:'背番一覧をExcelで保存',mhint:'直したExcelを画面にドラッグ＆ドロップすると、全部の端末の一覧が置きかわります',mconf:'全部の端末の背番一覧を置きかえますか？',msent:'背番一覧を全部の端末に送りました',mgot:'新しい背番一覧を受け取りました',mold:'Apps Script が古いため一覧を共有できません。Code.gs を新しくしてください',drop:'ここに離すと背番一覧を置きかえます',mwait:'一覧はつながったら送ります'},
-id:{title:'Panggilan Suplai Part',roles:{pick:'Picking',lift:'Forklift',office:'Kantor'},search:'Cari (no. punggung / no. part / lokasi)',noparts:'Belum ada data. Muat Excel di ⚙.',nopartsNet:'Mengambil daftar dari server. Jika belum muncul, muat Excel di ⚙ sekali saja di salah satu tablet (akan muncul di semua tablet).',up:'Palet',ub:'Boks',boxu:'boks',askcall:'Panggil part ini?',no:'Batal',call:'Panggil',called:'Dipanggil: ',dup:'Sudah dipanggil',mine:'Panggilan dari tablet ini',wait:'Menunggu',go:'Sedang diantar',cancel:'Batalkan',gob:'Saya ke sana',done:'Sudah diantar',nocalls:'Tidak ada panggilan',andon:'PANGGILAN PART',waitm:'menit menunggu',loc:'Lokasi',ok:'Terhubung',ng:'Tidak terhubung',wakeng:'Layar bisa mati (sentuh)',test:'Uji (tablet ini saja)',s1:'Sentuh layar untuk mulai',s2:'Diperlukan agar suara panggilan bisa berbunyi',tcalls:'Panggilan hari ini',avg:'Rata-rata sampai diantar',times:'kali',min:'menit',csv:'Simpan catatan CSV',th:['Dipanggil','No. punggung','No. part','Jumlah','Tablet','Diterima','Diantar','Tunggu (mnt)','Status'],states:{wait:'Menunggu',go:'Diantar',done:'Selesai',cancel:'Batal'},onlyc:'Hanya tablet yang memanggil yang bisa membatalkan',onlyl:'Hanya yang menekan "Saya ke sana" yang bisa menyelesaikan',gos:'Saya ke sana',dones:'Sudah diantar',cans:'Dibatalkan',cask:'Batalkan?',saved:'Tersimpan',keyerr:'Kata sandi salah',urlerr:'Format URL salah',xerr:'File tidak bisa dibaca',loaded:'Data dimuat: ',pn:'No. part',since:'dipanggil',tb:'Uji:',other:'Lainnya',mexp:'Simpan daftar ke Excel',mhint:'Seret & lepas Excel yang sudah diperbaiki ke layar untuk mengganti daftar di semua tablet',mconf:'Ganti daftar di semua tablet?',msent:'Daftar dikirim ke semua tablet',mgot:'Daftar baru diterima',mold:'Apps Script versi lama. Perbarui Code.gs',drop:'Lepas di sini untuk mengganti daftar',mwait:'Daftar akan dikirim saat terhubung'},
-tl:{title:'Tawag sa Supply ng Parts',roles:{pick:'Picking',lift:'Forklift',office:'Opisina'},search:'Maghanap (back no. / part no. / lokasyon)',noparts:'Walang data. I-load ang Excel sa ⚙.',nopartsNet:'Kinukuha ang listahan mula sa server. Kung wala pa, i-load ang Excel sa ⚙ nang isang beses sa kahit anong tablet (lalabas sa lahat ng tablet).',up:'Pallet',ub:'Kahon',boxu:'kahon',askcall:'Tawagin ang part na ito?',no:'Huwag',call:'Tawagin',called:'Tinawag: ',dup:'Natawag na',mine:'Mga tawag mula sa tablet na ito',wait:'Naghihintay',go:'Dinadala na',cancel:'Kanselahin',gob:'Pupunta ako',done:'Naihatid na',nocalls:'Walang tawag ngayon',andon:'TAWAG PARA SA PARTS',waitm:'min naghihintay',loc:'Lokasyon',ok:'Nakakonekta',ng:'Hindi nakakonekta',wakeng:'Mamamatay ang screen (pindutin)',test:'Test (tablet na ito lang)',s1:'Pindutin ang screen para magsimula',s2:'Kailangan ito para tumunog ang tawag',tcalls:'Mga tawag ngayon',avg:'Karaniwang oras bago maihatid',times:'beses',min:'min',csv:'I-save ang talaan (CSV)',th:['Tinawag','Back no.','Part no.','Dami','Tablet','Tinanggap','Naihatid','Hintay (min)','Estado'],states:{wait:'Naghihintay',go:'Dinadala',done:'Tapos',cancel:'Kinansela'},onlyc:'Ang tablet lang na tumawag ang makakakansela',onlyl:'Ang pumindot lang ng "Pupunta ako" ang makakatapos',gos:'Pupunta ako',dones:'Naihatid na',cans:'Kinansela',cask:'Kanselahin?',saved:'Na-save',keyerr:'Mali ang password',urlerr:'Mali ang anyo ng URL',xerr:'Hindi mabasa ang file',loaded:'Na-load ang data: ',pn:'Part no.',since:'tinawag',tb:'Test:',other:'Iba pa',mexp:'I-save ang listahan sa Excel',mhint:'I-drag at i-drop ang inayos na Excel sa screen para palitan ang listahan sa lahat ng tablet',mconf:'Palitan ang listahan sa lahat ng tablet?',msent:'Naipadala ang listahan sa lahat ng tablet',mgot:'Natanggap ang bagong listahan',mold:'Luma ang Apps Script. I-update ang Code.gs',drop:'Bitawan dito para palitan ang listahan',mwait:'Ipapadala ang listahan kapag nakakonekta'},
-en:{title:'Parts Supply Call',roles:{pick:'Picking',lift:'Forklift',office:'Office'},search:'Search (back no. / part no. / location)',noparts:'No parts yet. Load the Excel file in ⚙.',nopartsNet:'Getting the list from the server. If nothing appears, load the Excel file in ⚙ once on any tablet (it will appear on all tablets).',up:'Pallet',ub:'Box',boxu:'box',askcall:'Call this part?',no:'Cancel',call:'Call',called:'Called: ',dup:'Already called',mine:'Calls from this tablet',wait:'Waiting',go:'On the way',cancel:'Cancel',gob:"I'm going",done:'Delivered',nocalls:'No calls right now',andon:'PARTS CALL',waitm:'min waiting',loc:'Location',ok:'Connected',ng:'Not connected',wakeng:'Screen may turn off (tap)',test:'Test (this tablet only)',s1:'Touch the screen to start',s2:'Needed so the call sound can play',tcalls:'Calls today',avg:'Average time to deliver',times:'calls',min:'min',csv:'Save log as CSV',th:['Called','Back no.','Part no.','Qty','Tablet','Accepted','Delivered','Wait (min)','Status'],states:{wait:'Waiting',go:'On the way',done:'Delivered',cancel:'Cancelled'},onlyc:'Only the calling tablet can cancel',onlyl:'Only the person who pressed "I\'m going" can finish',gos:"I'm going",dones:'Delivered',cans:'Cancelled',cask:'Cancel this call?',saved:'Saved',keyerr:'Wrong password',urlerr:'URL format is wrong',xerr:'Could not read the file',loaded:'Parts loaded: ',pn:'Part no.',since:'called',tb:'Test:',other:'Other',mexp:'Save list to Excel',mhint:'Drag & drop the edited Excel onto the screen to replace the list on all tablets',mconf:'Replace the list on all tablets?',msent:'List sent to all tablets',mgot:'New list received',mold:'Apps Script is old. Please update Code.gs',drop:'Drop here to replace the list',mwait:'The list will be sent when connected'}
+ja:{title:'部品供給 呼び出し',roles:{pick:'集荷',lift:'リフトマン',office:'事務所'},search:'さがす（背番・品番・置き場）',noparts:'背番がありません。⚙でExcelを読み込んでください。',nopartsNet:'背番一覧をサーバーから取りに行っています。まだ出ないときは、どれか1台で ⚙ から Excel を一度だけ読み込んでください（全部の端末に出ます）。',up:'パレット',ub:'箱',boxu:'箱',askcall:'この部品を呼びますか？',no:'やめる',call:'呼ぶ',called:'呼びました：',dup:'もう呼んでいます',mine:'この端末で呼んでいるもの',wait:'呼び出し中',go:'運んでいます',cancel:'取消',gob:'行きます',done:'届けた',nocalls:'いま呼び出しはありません',andon:'部品の呼び出し',waitm:'分待ち',holdh:'長押しで決定',holdt:'「行きます」は長押ししてください',loc:'置き場',ok:'つながっている',ng:'つながっていません',wakeng:'画面が消えます（タッチ）',test:'テスト（この端末だけ）',s1:'画面をタッチして開始',s2:'呼び出しの音を鳴らすために必要です',tcalls:'今日の呼び出し',avg:'届くまでの平均',times:'回',min:'分',csv:'記録をCSVで保存',th:['呼んだ','背番','品番','数','端末','受けた','届けた','待ち(分)','状態'],states:{wait:'呼び出し中',go:'運搬中',done:'届けた',cancel:'取消'},onlyc:'取り消せるのは呼んだ端末だけです',onlyl:'届けられるのは「行きます」を押した人だけです',gos:'行きます',dones:'届けました',cans:'取り消しました',cask:'取り消しますか？',saved:'保存しました',keyerr:'合言葉がちがいます',urlerr:'URLの形がちがいます',xerr:'ファイルを読めませんでした',loaded:'背番を読み込みました：',pn:'品番',since:'に呼出',tb:'テスト：',other:'その他',mexp:'背番一覧をExcelで保存',mhint:'直したExcelを画面にドラッグ＆ドロップすると、全部の端末の一覧が置きかわります',mconf:'全部の端末の背番一覧を置きかえますか？',msent:'背番一覧を全部の端末に送りました',mgot:'新しい背番一覧を受け取りました',mold:'Apps Script が古いため一覧を共有できません。Code.gs を新しくしてください',drop:'ここに離すと背番一覧を置きかえます',mwait:'一覧はつながったら送ります'},
+id:{title:'Panggilan Suplai Part',roles:{pick:'Picking',lift:'Forklift',office:'Kantor'},search:'Cari (no. punggung / no. part / lokasi)',noparts:'Belum ada data. Muat Excel di ⚙.',nopartsNet:'Mengambil daftar dari server. Jika belum muncul, muat Excel di ⚙ sekali saja di salah satu tablet (akan muncul di semua tablet).',up:'Palet',ub:'Boks',boxu:'boks',askcall:'Panggil part ini?',no:'Batal',call:'Panggil',called:'Dipanggil: ',dup:'Sudah dipanggil',mine:'Panggilan dari tablet ini',wait:'Menunggu',go:'Sedang diantar',cancel:'Batalkan',gob:'Saya ke sana',done:'Sudah diantar',nocalls:'Tidak ada panggilan',andon:'PANGGILAN PART',waitm:'menit menunggu',holdh:'Tekan lama',holdt:'Tekan lama tombol ini',loc:'Lokasi',ok:'Terhubung',ng:'Tidak terhubung',wakeng:'Layar bisa mati (sentuh)',test:'Uji (tablet ini saja)',s1:'Sentuh layar untuk mulai',s2:'Diperlukan agar suara panggilan bisa berbunyi',tcalls:'Panggilan hari ini',avg:'Rata-rata sampai diantar',times:'kali',min:'menit',csv:'Simpan catatan CSV',th:['Dipanggil','No. punggung','No. part','Jumlah','Tablet','Diterima','Diantar','Tunggu (mnt)','Status'],states:{wait:'Menunggu',go:'Diantar',done:'Selesai',cancel:'Batal'},onlyc:'Hanya tablet yang memanggil yang bisa membatalkan',onlyl:'Hanya yang menekan "Saya ke sana" yang bisa menyelesaikan',gos:'Saya ke sana',dones:'Sudah diantar',cans:'Dibatalkan',cask:'Batalkan?',saved:'Tersimpan',keyerr:'Kata sandi salah',urlerr:'Format URL salah',xerr:'File tidak bisa dibaca',loaded:'Data dimuat: ',pn:'No. part',since:'dipanggil',tb:'Uji:',other:'Lainnya',mexp:'Simpan daftar ke Excel',mhint:'Seret & lepas Excel yang sudah diperbaiki ke layar untuk mengganti daftar di semua tablet',mconf:'Ganti daftar di semua tablet?',msent:'Daftar dikirim ke semua tablet',mgot:'Daftar baru diterima',mold:'Apps Script versi lama. Perbarui Code.gs',drop:'Lepas di sini untuk mengganti daftar',mwait:'Daftar akan dikirim saat terhubung'},
+tl:{title:'Tawag sa Supply ng Parts',roles:{pick:'Picking',lift:'Forklift',office:'Opisina'},search:'Maghanap (back no. / part no. / lokasyon)',noparts:'Walang data. I-load ang Excel sa ⚙.',nopartsNet:'Kinukuha ang listahan mula sa server. Kung wala pa, i-load ang Excel sa ⚙ nang isang beses sa kahit anong tablet (lalabas sa lahat ng tablet).',up:'Pallet',ub:'Kahon',boxu:'kahon',askcall:'Tawagin ang part na ito?',no:'Huwag',call:'Tawagin',called:'Tinawag: ',dup:'Natawag na',mine:'Mga tawag mula sa tablet na ito',wait:'Naghihintay',go:'Dinadala na',cancel:'Kanselahin',gob:'Pupunta ako',done:'Naihatid na',nocalls:'Walang tawag ngayon',andon:'TAWAG PARA SA PARTS',waitm:'min naghihintay',holdh:'Pindutin nang matagal',holdt:'Pindutin nang matagal ang button',loc:'Lokasyon',ok:'Nakakonekta',ng:'Hindi nakakonekta',wakeng:'Mamamatay ang screen (pindutin)',test:'Test (tablet na ito lang)',s1:'Pindutin ang screen para magsimula',s2:'Kailangan ito para tumunog ang tawag',tcalls:'Mga tawag ngayon',avg:'Karaniwang oras bago maihatid',times:'beses',min:'min',csv:'I-save ang talaan (CSV)',th:['Tinawag','Back no.','Part no.','Dami','Tablet','Tinanggap','Naihatid','Hintay (min)','Estado'],states:{wait:'Naghihintay',go:'Dinadala',done:'Tapos',cancel:'Kinansela'},onlyc:'Ang tablet lang na tumawag ang makakakansela',onlyl:'Ang pumindot lang ng "Pupunta ako" ang makakatapos',gos:'Pupunta ako',dones:'Naihatid na',cans:'Kinansela',cask:'Kanselahin?',saved:'Na-save',keyerr:'Mali ang password',urlerr:'Mali ang anyo ng URL',xerr:'Hindi mabasa ang file',loaded:'Na-load ang data: ',pn:'Part no.',since:'tinawag',tb:'Test:',other:'Iba pa',mexp:'I-save ang listahan sa Excel',mhint:'I-drag at i-drop ang inayos na Excel sa screen para palitan ang listahan sa lahat ng tablet',mconf:'Palitan ang listahan sa lahat ng tablet?',msent:'Naipadala ang listahan sa lahat ng tablet',mgot:'Natanggap ang bagong listahan',mold:'Luma ang Apps Script. I-update ang Code.gs',drop:'Bitawan dito para palitan ang listahan',mwait:'Ipapadala ang listahan kapag nakakonekta'},
+en:{title:'Parts Supply Call',roles:{pick:'Picking',lift:'Forklift',office:'Office'},search:'Search (back no. / part no. / location)',noparts:'No parts yet. Load the Excel file in ⚙.',nopartsNet:'Getting the list from the server. If nothing appears, load the Excel file in ⚙ once on any tablet (it will appear on all tablets).',up:'Pallet',ub:'Box',boxu:'box',askcall:'Call this part?',no:'Cancel',call:'Call',called:'Called: ',dup:'Already called',mine:'Calls from this tablet',wait:'Waiting',go:'On the way',cancel:'Cancel',gob:"I'm going",done:'Delivered',nocalls:'No calls right now',andon:'PARTS CALL',waitm:'min waiting',holdh:'Press and hold',holdt:'Press and hold the button',loc:'Location',ok:'Connected',ng:'Not connected',wakeng:'Screen may turn off (tap)',test:'Test (this tablet only)',s1:'Touch the screen to start',s2:'Needed so the call sound can play',tcalls:'Calls today',avg:'Average time to deliver',times:'calls',min:'min',csv:'Save log as CSV',th:['Called','Back no.','Part no.','Qty','Tablet','Accepted','Delivered','Wait (min)','Status'],states:{wait:'Waiting',go:'On the way',done:'Delivered',cancel:'Cancelled'},onlyc:'Only the calling tablet can cancel',onlyl:'Only the person who pressed "I\'m going" can finish',gos:"I'm going",dones:'Delivered',cans:'Cancelled',cask:'Cancel this call?',saved:'Saved',keyerr:'Wrong password',urlerr:'URL format is wrong',xerr:'Could not read the file',loaded:'Parts loaded: ',pn:'Part no.',since:'called',tb:'Test:',other:'Other',mexp:'Save list to Excel',mhint:'Drag & drop the edited Excel onto the screen to replace the list on all tablets',mconf:'Replace the list on all tablets?',msent:'List sent to all tablets',mgot:'New list received',mold:'Apps Script is old. Please update Code.gs',drop:'Drop here to replace the list',mwait:'The list will be sent when connected'}
 };
 const T=()=>L[S.lang]||L.ja, tt=k=>T()[k];
 
@@ -447,12 +516,40 @@ function siren(){
 function checkAndon(){
   const W=myRole()==='lift'?Object.values(jobs).filter(j=>j.st==='wait').sort((a,b)=>a.tp-b.tp):[];
   const a=$('#andon');
-  if(!W.length){a.classList.remove('on');clearInterval(andonTimer);andonTimer=null;return}
-  a.innerHTML='<h2>'+esc(tt('andon'))+'</h2>'+W.map(j=>`<div class="card"><div class="m"><b>${esc(j.hin)}</b> ${khOf(j.hin)?'［'+esc(khName(khOf(j.hin)))+'］':''}<div>${j.loc?esc(tt('loc'))+' '+esc(j.loc)+' ／ ':''}${esc(qty(j))} ／ ${esc(j.tab)} ／ ${mins(now()-j.tp)}${esc(tt('waitm'))}</div></div><button onclick="setSt(${esc(JSON.stringify(j.id))},'go')">${esc(tt('gob'))}</button></div>`).join('');
+  if(!W.length){a.classList.remove('on');a._h='';clearInterval(andonTimer);andonTimer=null;return}
+  const lv=j=>{const m=mins(now()-j.tp);return m>=S.red?'lv-r':m>=S.yellow?'lv-y':''};
+  const IC={p:'<svg viewBox="0 0 32 32" fill="none" stroke="#7dd3fc" stroke-width="2"><path d="M6 12l10-5 10 5-10 5z"/><path d="M6 12v7l10 5 10-5v-7M16 17v7"/><path d="M3 26h26M5 26v3M16 26v3M27 26v3"/></svg>',
+    b:'<svg viewBox="0 0 32 32" fill="none" stroke="#7dd3fc" stroke-width="2"><path d="M5 10l11-5 11 5v12l-11 5-11-5z"/><path d="M5 10l11 5 11-5M16 15v12"/></svg>',
+    t:'<svg viewBox="0 0 32 32" fill="none" stroke="#7dd3fc" stroke-width="2"><circle cx="16" cy="10" r="5"/><path d="M6 28c0-6 4.5-9 10-9s10 3 10 9"/></svg>',
+    w:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="16" cy="18" r="10"/><path d="M16 18v-6M13 4h6M24 9l2-2"/></svg>'};
+  const card=(j,i)=>`<div class="an-card ${lv(j)} ${i?'sub':''}"><div class="an-tgt"><i class="an-br l"></i><i class="an-br r"></i><div class="an-code">${esc(j.hin)}</div></div>`+
+    `<div class="an-tags">${khTag(khOf(j.hin))}${j.loc?`<span>${esc(tt('loc'))} ${esc(j.loc)}</span>`:''}</div>`+
+    `<div class="an-met"><div>${j.unit==='b'?IC.b:IC.p}<b>${esc(qty(j))}</b></div><div>${IC.t}<b>${esc(j.tab)}</b></div><div class="w">${IC.w}<span><b>${mins(now()-j.tp)}</b> ${esc(tt('waitm'))}</span></div></div>`+
+    `<div class="an-from">CALLING FROM STATION ${esc(String(j.tab).toUpperCase())}</div>`+
+    `<button class="an-go" data-id="${esc(j.id)}"><span class="fill"></span><span class="chev">❮❮</span><span class="lb"><b>${esc(tt('gob'))}</b><small>${esc(tt('holdh'))}</small></span><span class="chev r2">❯❯</span></button></div>`;
+  const html=`<div class="an-stars"></div><div class="an-scan"></div><div class="an-radar"></div>`+
+    `<div class="an-hd"><svg class="sat" viewBox="0 0 48 48" fill="none" stroke="#7dd3fc" stroke-width="2"><rect x="18" y="18" width="12" height="12" transform="rotate(45 24 24)" fill="#0b1628"/><path d="M14 14l-8-8M34 34l8 8"/><rect x="2" y="2" width="12" height="8" transform="rotate(45 8 6)" fill="rgba(56,189,248,.25)"/><rect x="34" y="38" width="12" height="8" transform="rotate(45 40 42)" fill="rgba(56,189,248,.25)"/><path d="M30 18c3 0 6 3 6 6M30 12c6 0 12 6 12 12" stroke="#facc15"/></svg>`+
+    `<div class="tt"><b>${esc(tt('andon'))}</b><small>PARTS CALL / DISPATCH ALERT</small></div><span class="an-pulse"></span>`+
+    `<div class="an-ecg"><svg viewBox="0 0 200 32" preserveAspectRatio="none" fill="none" stroke="var(--ac)" stroke-width="2"><path d="M0 16h30l5-10 6 22 6-18 4 6h49l5-10 6 22 6-18 4 6h49"/></svg></div><b class="an-n">${W.length}</b></div>`+
+    W.map(card).join('');
+  a.classList.remove('lv-y','lv-r');const l0=lv(W[0]);if(l0)a.classList.add(l0);
+  if(a._h!==html&&!holdT){a.innerHTML=html;a._h=html}
   a.classList.add('on');
   if(!andonTimer){siren();andonTimer=setInterval(siren,SIREN_MS)}
 }
 setInterval(()=>{if($('#andon').classList.contains('on'))checkAndon()},15000);
+/* 「行きます」は長押し（0.6秒）で決定：通りがかりに触れた・手袋がかすっただけでは押されない（ポカヨケ） */
+const HOLD_MS=600;let holdT=null;
+(()=>{const a=$('#andon');
+  a.addEventListener('pointerdown',e=>{const b=e.target.closest('.an-go');if(!b||holdT)return;e.preventDefault();
+    try{b.setPointerCapture(e.pointerId)}catch(x){}
+    b.classList.add('hold');const id=b.dataset.id;
+    holdT=setTimeout(()=>{holdT=null;b.classList.remove('hold');if(navigator.vibrate)navigator.vibrate(80);setSt(id,'go')},HOLD_MS)});
+  const end=()=>{if(!holdT)return;clearTimeout(holdT);holdT=null;const b=a.querySelector('.an-go.hold');if(b)b.classList.remove('hold');toast(tt('holdt'));checkAndon()};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>a.addEventListener(t,end));
+  a.addEventListener('click',e=>{const b=e.target.closest('.an-go');if(b&&e.detail===0)setSt(b.dataset.id,'go')}); /* キーボード（Enter）では、そのまま決定 */
+})();
+
 /* 画面を消さない（Wake Lock）。消えた画面をページから点けることはできないので、消えないようにしておく。
    はずれたら10秒ごと・画面をさわったときに取り直す。取れないときは上に赤い「画面が消えます」を出す（異常を見える化） */
 let wl=null,wlTry=0;
