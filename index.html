@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>部品供給 呼び出し</title>
 <style>
-/* ===== サイバーSF・スペースHUD風（ver 2026-12-08l）
+/* ===== サイバーSF・スペースHUD風（ver 2026-12-08m）
    動きは transform／opacity だけ（GPUで軽く動く）。「動きを減らす」設定の端末では止める。 ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#00f0ff;--cy2:#38bdf8;--bg1:#060d18;--bg2:#0b1628;--line:rgba(0,240,255,.35);--glow:0 0 .5rem rgba(0,240,255,.55)}
@@ -177,7 +177,7 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 <div id="bg"><div class="stars s1"></div><div class="stars s2"></div><div class="ring"></div><div class="ring r2"></div><div class="planet"></div></div>
 <div id="app">
  <header>
-  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08l</small></h1>
+  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08m</small></h1>
   <span class="chip" id="cName"><span class="dot" style="background:#38bdf8"></span><span></span></span>
   <span class="chip" id="cConn"><span class="dot"></span><span></span></span>
   <button id="bSet">⚙</button>
@@ -203,22 +203,22 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 
 <script>
 /* =====================================================================
-   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08l
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08m
    ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
    ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
    ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
    ===================================================================== */
-const VER='2026-12-08l';
+const VER='2026-12-08m';
 const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
 const SIREN_MS=1700;
 const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
 
 /* ---------- 言葉（日本語・インドネシア語・タガログ語・英語） ---------- */
 const L={
-ja:{title:'部品供給 呼び出し',roles:{pick:'集荷',lift:'リフトマン',office:'事務所'},search:'さがす（背番・品番・置き場）',noparts:'背番がありません。⚙でExcelを読み込んでください。',up:'パレット',ub:'箱',boxu:'箱',askcall:'この部品を呼びますか？',no:'やめる',call:'呼ぶ',called:'呼びました：',dup:'もう呼んでいます',mine:'この端末で呼んでいるもの',wait:'呼び出し中',go:'運んでいます',cancel:'取消',gob:'行きます',done:'届けた',nocalls:'いま呼び出しはありません',andon:'部品の呼び出し',waitm:'分待ち',loc:'置き場',ok:'つながっている',ng:'つながっていません',test:'テスト（この端末だけ）',s1:'画面をタッチして開始',s2:'呼び出しの音を鳴らすために必要です',tcalls:'今日の呼び出し',avg:'届くまでの平均',times:'回',min:'分',csv:'記録をCSVで保存',th:['呼んだ','背番','品番','数','端末','受けた','届けた','待ち(分)','状態'],states:{wait:'呼び出し中',go:'運搬中',done:'届けた',cancel:'取消'},onlyc:'取り消せるのは呼んだ端末だけです',onlyl:'届けられるのは「行きます」を押した人だけです',gos:'行きます',dones:'届けました',cans:'取り消しました',cask:'取り消しますか？',saved:'保存しました',keyerr:'合言葉がちがいます',urlerr:'URLの形がちがいます',xerr:'ファイルを読めませんでした',loaded:'背番を読み込みました：',pn:'品番',since:'に呼出',tb:'テスト：',other:'その他',mexp:'背番一覧をExcelで保存',mhint:'直したExcelを画面にドラッグ＆ドロップすると、全部の端末の一覧が置きかわります',mconf:'全部の端末の背番一覧を置きかえますか？',msent:'背番一覧を全部の端末に送りました',mgot:'新しい背番一覧を受け取りました',mold:'Apps Script が古いため一覧を共有できません。Code.gs を新しくしてください',drop:'ここに離すと背番一覧を置きかえます',mwait:'一覧はつながったら送ります'},
-id:{title:'Panggilan Suplai Part',roles:{pick:'Picking',lift:'Forklift',office:'Kantor'},search:'Cari (no. punggung / no. part / lokasi)',noparts:'Belum ada data. Muat Excel di ⚙.',up:'Palet',ub:'Boks',boxu:'boks',askcall:'Panggil part ini?',no:'Batal',call:'Panggil',called:'Dipanggil: ',dup:'Sudah dipanggil',mine:'Panggilan dari tablet ini',wait:'Menunggu',go:'Sedang diantar',cancel:'Batalkan',gob:'Saya ke sana',done:'Sudah diantar',nocalls:'Tidak ada panggilan',andon:'PANGGILAN PART',waitm:'menit menunggu',loc:'Lokasi',ok:'Terhubung',ng:'Tidak terhubung',test:'Uji (tablet ini saja)',s1:'Sentuh layar untuk mulai',s2:'Diperlukan agar suara panggilan bisa berbunyi',tcalls:'Panggilan hari ini',avg:'Rata-rata sampai diantar',times:'kali',min:'menit',csv:'Simpan catatan CSV',th:['Dipanggil','No. punggung','No. part','Jumlah','Tablet','Diterima','Diantar','Tunggu (mnt)','Status'],states:{wait:'Menunggu',go:'Diantar',done:'Selesai',cancel:'Batal'},onlyc:'Hanya tablet yang memanggil yang bisa membatalkan',onlyl:'Hanya yang menekan "Saya ke sana" yang bisa menyelesaikan',gos:'Saya ke sana',dones:'Sudah diantar',cans:'Dibatalkan',cask:'Batalkan?',saved:'Tersimpan',keyerr:'Kata sandi salah',urlerr:'Format URL salah',xerr:'File tidak bisa dibaca',loaded:'Data dimuat: ',pn:'No. part',since:'dipanggil',tb:'Uji:',other:'Lainnya',mexp:'Simpan daftar ke Excel',mhint:'Seret & lepas Excel yang sudah diperbaiki ke layar untuk mengganti daftar di semua tablet',mconf:'Ganti daftar di semua tablet?',msent:'Daftar dikirim ke semua tablet',mgot:'Daftar baru diterima',mold:'Apps Script versi lama. Perbarui Code.gs',drop:'Lepas di sini untuk mengganti daftar',mwait:'Daftar akan dikirim saat terhubung'},
-tl:{title:'Tawag sa Supply ng Parts',roles:{pick:'Picking',lift:'Forklift',office:'Opisina'},search:'Maghanap (back no. / part no. / lokasyon)',noparts:'Walang data. I-load ang Excel sa ⚙.',up:'Pallet',ub:'Kahon',boxu:'kahon',askcall:'Tawagin ang part na ito?',no:'Huwag',call:'Tawagin',called:'Tinawag: ',dup:'Natawag na',mine:'Mga tawag mula sa tablet na ito',wait:'Naghihintay',go:'Dinadala na',cancel:'Kanselahin',gob:'Pupunta ako',done:'Naihatid na',nocalls:'Walang tawag ngayon',andon:'TAWAG PARA SA PARTS',waitm:'min naghihintay',loc:'Lokasyon',ok:'Nakakonekta',ng:'Hindi nakakonekta',test:'Test (tablet na ito lang)',s1:'Pindutin ang screen para magsimula',s2:'Kailangan ito para tumunog ang tawag',tcalls:'Mga tawag ngayon',avg:'Karaniwang oras bago maihatid',times:'beses',min:'min',csv:'I-save ang talaan (CSV)',th:['Tinawag','Back no.','Part no.','Dami','Tablet','Tinanggap','Naihatid','Hintay (min)','Estado'],states:{wait:'Naghihintay',go:'Dinadala',done:'Tapos',cancel:'Kinansela'},onlyc:'Ang tablet lang na tumawag ang makakakansela',onlyl:'Ang pumindot lang ng "Pupunta ako" ang makakatapos',gos:'Pupunta ako',dones:'Naihatid na',cans:'Kinansela',cask:'Kanselahin?',saved:'Na-save',keyerr:'Mali ang password',urlerr:'Mali ang anyo ng URL',xerr:'Hindi mabasa ang file',loaded:'Na-load ang data: ',pn:'Part no.',since:'tinawag',tb:'Test:',other:'Iba pa',mexp:'I-save ang listahan sa Excel',mhint:'I-drag at i-drop ang inayos na Excel sa screen para palitan ang listahan sa lahat ng tablet',mconf:'Palitan ang listahan sa lahat ng tablet?',msent:'Naipadala ang listahan sa lahat ng tablet',mgot:'Natanggap ang bagong listahan',mold:'Luma ang Apps Script. I-update ang Code.gs',drop:'Bitawan dito para palitan ang listahan',mwait:'Ipapadala ang listahan kapag nakakonekta'},
-en:{title:'Parts Supply Call',roles:{pick:'Picking',lift:'Forklift',office:'Office'},search:'Search (back no. / part no. / location)',noparts:'No parts yet. Load the Excel file in ⚙.',up:'Pallet',ub:'Box',boxu:'box',askcall:'Call this part?',no:'Cancel',call:'Call',called:'Called: ',dup:'Already called',mine:'Calls from this tablet',wait:'Waiting',go:'On the way',cancel:'Cancel',gob:"I'm going",done:'Delivered',nocalls:'No calls right now',andon:'PARTS CALL',waitm:'min waiting',loc:'Location',ok:'Connected',ng:'Not connected',test:'Test (this tablet only)',s1:'Touch the screen to start',s2:'Needed so the call sound can play',tcalls:'Calls today',avg:'Average time to deliver',times:'calls',min:'min',csv:'Save log as CSV',th:['Called','Back no.','Part no.','Qty','Tablet','Accepted','Delivered','Wait (min)','Status'],states:{wait:'Waiting',go:'On the way',done:'Delivered',cancel:'Cancelled'},onlyc:'Only the calling tablet can cancel',onlyl:'Only the person who pressed "I\'m going" can finish',gos:"I'm going",dones:'Delivered',cans:'Cancelled',cask:'Cancel this call?',saved:'Saved',keyerr:'Wrong password',urlerr:'URL format is wrong',xerr:'Could not read the file',loaded:'Parts loaded: ',pn:'Part no.',since:'called',tb:'Test:',other:'Other',mexp:'Save list to Excel',mhint:'Drag & drop the edited Excel onto the screen to replace the list on all tablets',mconf:'Replace the list on all tablets?',msent:'List sent to all tablets',mgot:'New list received',mold:'Apps Script is old. Please update Code.gs',drop:'Drop here to replace the list',mwait:'The list will be sent when connected'}
+ja:{title:'部品供給 呼び出し',roles:{pick:'集荷',lift:'リフトマン',office:'事務所'},search:'さがす（背番・品番・置き場）',noparts:'背番がありません。⚙でExcelを読み込んでください。',nopartsNet:'背番一覧をサーバーから取りに行っています。まだ出ないときは、どれか1台で ⚙ から Excel を一度だけ読み込んでください（全部の端末に出ます）。',up:'パレット',ub:'箱',boxu:'箱',askcall:'この部品を呼びますか？',no:'やめる',call:'呼ぶ',called:'呼びました：',dup:'もう呼んでいます',mine:'この端末で呼んでいるもの',wait:'呼び出し中',go:'運んでいます',cancel:'取消',gob:'行きます',done:'届けた',nocalls:'いま呼び出しはありません',andon:'部品の呼び出し',waitm:'分待ち',loc:'置き場',ok:'つながっている',ng:'つながっていません',test:'テスト（この端末だけ）',s1:'画面をタッチして開始',s2:'呼び出しの音を鳴らすために必要です',tcalls:'今日の呼び出し',avg:'届くまでの平均',times:'回',min:'分',csv:'記録をCSVで保存',th:['呼んだ','背番','品番','数','端末','受けた','届けた','待ち(分)','状態'],states:{wait:'呼び出し中',go:'運搬中',done:'届けた',cancel:'取消'},onlyc:'取り消せるのは呼んだ端末だけです',onlyl:'届けられるのは「行きます」を押した人だけです',gos:'行きます',dones:'届けました',cans:'取り消しました',cask:'取り消しますか？',saved:'保存しました',keyerr:'合言葉がちがいます',urlerr:'URLの形がちがいます',xerr:'ファイルを読めませんでした',loaded:'背番を読み込みました：',pn:'品番',since:'に呼出',tb:'テスト：',other:'その他',mexp:'背番一覧をExcelで保存',mhint:'直したExcelを画面にドラッグ＆ドロップすると、全部の端末の一覧が置きかわります',mconf:'全部の端末の背番一覧を置きかえますか？',msent:'背番一覧を全部の端末に送りました',mgot:'新しい背番一覧を受け取りました',mold:'Apps Script が古いため一覧を共有できません。Code.gs を新しくしてください',drop:'ここに離すと背番一覧を置きかえます',mwait:'一覧はつながったら送ります'},
+id:{title:'Panggilan Suplai Part',roles:{pick:'Picking',lift:'Forklift',office:'Kantor'},search:'Cari (no. punggung / no. part / lokasi)',noparts:'Belum ada data. Muat Excel di ⚙.',nopartsNet:'Mengambil daftar dari server. Jika belum muncul, muat Excel di ⚙ sekali saja di salah satu tablet (akan muncul di semua tablet).',up:'Palet',ub:'Boks',boxu:'boks',askcall:'Panggil part ini?',no:'Batal',call:'Panggil',called:'Dipanggil: ',dup:'Sudah dipanggil',mine:'Panggilan dari tablet ini',wait:'Menunggu',go:'Sedang diantar',cancel:'Batalkan',gob:'Saya ke sana',done:'Sudah diantar',nocalls:'Tidak ada panggilan',andon:'PANGGILAN PART',waitm:'menit menunggu',loc:'Lokasi',ok:'Terhubung',ng:'Tidak terhubung',test:'Uji (tablet ini saja)',s1:'Sentuh layar untuk mulai',s2:'Diperlukan agar suara panggilan bisa berbunyi',tcalls:'Panggilan hari ini',avg:'Rata-rata sampai diantar',times:'kali',min:'menit',csv:'Simpan catatan CSV',th:['Dipanggil','No. punggung','No. part','Jumlah','Tablet','Diterima','Diantar','Tunggu (mnt)','Status'],states:{wait:'Menunggu',go:'Diantar',done:'Selesai',cancel:'Batal'},onlyc:'Hanya tablet yang memanggil yang bisa membatalkan',onlyl:'Hanya yang menekan "Saya ke sana" yang bisa menyelesaikan',gos:'Saya ke sana',dones:'Sudah diantar',cans:'Dibatalkan',cask:'Batalkan?',saved:'Tersimpan',keyerr:'Kata sandi salah',urlerr:'Format URL salah',xerr:'File tidak bisa dibaca',loaded:'Data dimuat: ',pn:'No. part',since:'dipanggil',tb:'Uji:',other:'Lainnya',mexp:'Simpan daftar ke Excel',mhint:'Seret & lepas Excel yang sudah diperbaiki ke layar untuk mengganti daftar di semua tablet',mconf:'Ganti daftar di semua tablet?',msent:'Daftar dikirim ke semua tablet',mgot:'Daftar baru diterima',mold:'Apps Script versi lama. Perbarui Code.gs',drop:'Lepas di sini untuk mengganti daftar',mwait:'Daftar akan dikirim saat terhubung'},
+tl:{title:'Tawag sa Supply ng Parts',roles:{pick:'Picking',lift:'Forklift',office:'Opisina'},search:'Maghanap (back no. / part no. / lokasyon)',noparts:'Walang data. I-load ang Excel sa ⚙.',nopartsNet:'Kinukuha ang listahan mula sa server. Kung wala pa, i-load ang Excel sa ⚙ nang isang beses sa kahit anong tablet (lalabas sa lahat ng tablet).',up:'Pallet',ub:'Kahon',boxu:'kahon',askcall:'Tawagin ang part na ito?',no:'Huwag',call:'Tawagin',called:'Tinawag: ',dup:'Natawag na',mine:'Mga tawag mula sa tablet na ito',wait:'Naghihintay',go:'Dinadala na',cancel:'Kanselahin',gob:'Pupunta ako',done:'Naihatid na',nocalls:'Walang tawag ngayon',andon:'TAWAG PARA SA PARTS',waitm:'min naghihintay',loc:'Lokasyon',ok:'Nakakonekta',ng:'Hindi nakakonekta',test:'Test (tablet na ito lang)',s1:'Pindutin ang screen para magsimula',s2:'Kailangan ito para tumunog ang tawag',tcalls:'Mga tawag ngayon',avg:'Karaniwang oras bago maihatid',times:'beses',min:'min',csv:'I-save ang talaan (CSV)',th:['Tinawag','Back no.','Part no.','Dami','Tablet','Tinanggap','Naihatid','Hintay (min)','Estado'],states:{wait:'Naghihintay',go:'Dinadala',done:'Tapos',cancel:'Kinansela'},onlyc:'Ang tablet lang na tumawag ang makakakansela',onlyl:'Ang pumindot lang ng "Pupunta ako" ang makakatapos',gos:'Pupunta ako',dones:'Naihatid na',cans:'Kinansela',cask:'Kanselahin?',saved:'Na-save',keyerr:'Mali ang password',urlerr:'Mali ang anyo ng URL',xerr:'Hindi mabasa ang file',loaded:'Na-load ang data: ',pn:'Part no.',since:'tinawag',tb:'Test:',other:'Iba pa',mexp:'I-save ang listahan sa Excel',mhint:'I-drag at i-drop ang inayos na Excel sa screen para palitan ang listahan sa lahat ng tablet',mconf:'Palitan ang listahan sa lahat ng tablet?',msent:'Naipadala ang listahan sa lahat ng tablet',mgot:'Natanggap ang bagong listahan',mold:'Luma ang Apps Script. I-update ang Code.gs',drop:'Bitawan dito para palitan ang listahan',mwait:'Ipapadala ang listahan kapag nakakonekta'},
+en:{title:'Parts Supply Call',roles:{pick:'Picking',lift:'Forklift',office:'Office'},search:'Search (back no. / part no. / location)',noparts:'No parts yet. Load the Excel file in ⚙.',nopartsNet:'Getting the list from the server. If nothing appears, load the Excel file in ⚙ once on any tablet (it will appear on all tablets).',up:'Pallet',ub:'Box',boxu:'box',askcall:'Call this part?',no:'Cancel',call:'Call',called:'Called: ',dup:'Already called',mine:'Calls from this tablet',wait:'Waiting',go:'On the way',cancel:'Cancel',gob:"I'm going",done:'Delivered',nocalls:'No calls right now',andon:'PARTS CALL',waitm:'min waiting',loc:'Location',ok:'Connected',ng:'Not connected',test:'Test (this tablet only)',s1:'Touch the screen to start',s2:'Needed so the call sound can play',tcalls:'Calls today',avg:'Average time to deliver',times:'calls',min:'min',csv:'Save log as CSV',th:['Called','Back no.','Part no.','Qty','Tablet','Accepted','Delivered','Wait (min)','Status'],states:{wait:'Waiting',go:'On the way',done:'Delivered',cancel:'Cancelled'},onlyc:'Only the calling tablet can cancel',onlyl:'Only the person who pressed "I\'m going" can finish',gos:"I'm going",dones:'Delivered',cans:'Cancelled',cask:'Cancel this call?',saved:'Saved',keyerr:'Wrong password',urlerr:'URL format is wrong',xerr:'Could not read the file',loaded:'Parts loaded: ',pn:'Part no.',since:'called',tb:'Test:',other:'Other',mexp:'Save list to Excel',mhint:'Drag & drop the edited Excel onto the screen to replace the list on all tablets',mconf:'Replace the list on all tablets?',msent:'List sent to all tablets',mgot:'New list received',mold:'Apps Script is old. Please update Code.gs',drop:'Drop here to replace the list',mwait:'The list will be sent when connected'}
 };
 const T=()=>L[S.lang]||L.ja, tt=k=>T()[k];
 
@@ -267,12 +267,25 @@ async function flushMaster(){
     localStorage.removeItem(K.mout);sv(K.mu,m.u);toast(tt('msent'));
   }catch(e){}
 }
+/* 背番一覧はサーバー（Apps Script）のものを使う。端末で読み込み直す必要はない。
+   起動したとき・サーバーの一覧が新しくなったとき・この端末の一覧が空のときに取りに行く。
+   この端末のぶんは、Wi-Fi が切れたときの控え（自動）としてだけ持つ。 */
+let mPulled=false,mLast=0,mOldWarn=false;
 async function pullMaster(){
+  if(S.test||!S.gas)return;mLast=Date.now();
   try{
     const r=await fetch(S.gas+'?action=master&key='+encodeURIComponent(S.key),{cache:'no-store'});const d=await r.json();
-    if(!d.ok||!Array.isArray(d.parts))return;
-    if(d.parts.length){master=d.parts;sv(K.master,master)}
-    sv(K.mu,d.u||0);render();toast(tt('mgot'));
+    if(!d.ok){if(d.error==='action'&&!mOldWarn){mOldWarn=true;toast(tt('mold'))}return}
+    if(!Array.isArray(d.parts))return;
+    mPulled=true;
+    if(d.parts.length){
+      const ch=JSON.stringify(d.parts)!==JSON.stringify(master);
+      master=d.parts;sv(K.master,master);sv(K.mu,d.u||0);
+      if(ch){render();toast(tt('mgot'))}
+    }else if(master.length&&!ld(K.mout,null)){
+      /* サーバーにまだ一覧がない → この端末にある一覧をサーバーに送って、全部の端末で使えるようにする */
+      sv(K.mout,{u:now(),parts:master});flushMaster();
+    }
   }catch(e){}
 }
 async function flush(){
@@ -299,8 +312,8 @@ async function poll(){
     for(const id in jobs)if(jobs[id].tp<lim&&!ob[id]){delete jobs[id];ch=true}
     if(ch){saveJobs();render()}
     checkAndon();
-    /* サーバーの背番一覧が新しければ取り直す（自分が送る途中のときは待つ） */
-    if(d.mu&&d.mu>ld(K.mu,0)&&!ld(K.mout,null))pullMaster();
+    /* 背番一覧：起動して最初・サーバーのほうが新しい・この端末が空（30秒ごと）のとき取りに行く（自分が送る途中のときは待つ） */
+    if(!ld(K.mout,null)&&(!mPulled||(d.mu&&d.mu>ld(K.mu,0))||(!master.length&&Date.now()-mLast>30000)))pullMaster();
   }catch(e){setOn(false)}
 }
 function setOn(v){online=v;const c=$('#cConn'),t=c.lastElementChild;
@@ -347,7 +360,7 @@ function render(){
 /* 部品ボタン：工法ごとに分けて、背番のアルファベット順。塗装＝左、脱脂＝右、ほか＝下 */
 function pbHtml(p){const a=activeOf(p.hin);return `<button class="pb cut ${a?'s-'+a.st:''}" data-hin="${esc(p.hin)}"><span class="h">${esc(p.hin)}</span>${khTag(p.kh)}${a?`<span class="st">${esc(a.st==='go'?tt('go')+(a.lift?'（'+a.lift+'）':''):tt('wait'))} <span class="el" data-tp="${a.tp}"></span></span>`:''}${RAD}</button>`}
 function partCols(list){
-  if(!list.length)return `<div class="empty">${esc(tt('noparts'))}</div>`;
+  if(!list.length)return `<div class="empty">${esc(tt(!S.test&&S.gas?'nopartsNet':'noparts'))}</div>`;
   const by=k=>list.filter(p=>k==='他'?(p.kh!=='塗装'&&p.kh!=='脱脂'):p.kh===k).sort((a,b)=>a.hin.localeCompare(b.hin,'en',{numeric:false}));
   const col=(k,cls,title)=>{const L=by(k);return L.length?`<div class="col ${cls}"><div class="colh ${k==='他'?'kh-other':'kh-'+k}">${esc(title)}<b>${L.length}</b></div><div class="grid">${L.map(pbHtml).join('')}</div></div>`:''};
   return `<div class="cols">${col('塗装','c-l',khName('塗装'))}${col('脱脂','c-r',khName('脱脂'))}${col('他','c-o',tt('other'))}</div>`;
@@ -541,7 +554,7 @@ function openSet(){
   <label class="l">この端末の名前</label><input id="sName" value="${esc(S.name)}">
   <label class="l">この端末の役わり（リフトマンの端末だけ音が鳴ります）</label>
   <select id="sRole"><option value="pick">${esc(T().roles.pick)}</option><option value="lift">${esc(T().roles.lift)}</option><option value="office">${esc(T().roles.office)}</option></select>
-  <label class="l">背番一覧（Excel .xlsx か CSV）を読み込む いま：${master.length}件</label><input id="sFile" type="file" accept=".xlsx,.csv">
+  <label class="l">背番一覧（Excel .xlsx か CSV）を読み込む いま：${master.length}件</label><div style="color:#7dd3fc;font-size:.9rem">${S.test?'テストモード中は、この端末だけに入ります。':'どれか1台で一度読み込めば、全部の端末に出ます（ほかの端末で読み込み直す必要はありません）。'}</div><input id="sFile" type="file" accept=".xlsx,.csv">
   <div style="margin-top:.5rem"><button class="ok-b" style="width:100%;border-radius:.5rem" onclick="exportMaster()">${esc(tt('mexp'))}</button></div>
   <div style="color:#7dd3fc;font-size:.9rem;margin-top:.3rem">${esc(tt('mhint'))}</div>
   <label class="l">待ち時間の色：黄色にする分／赤にする分</label>
@@ -562,6 +575,7 @@ function saveSet(){
   S.gas=gas;S.key=$('#sKey').value;S.poll=+$('#sPoll').value||3;
   const was=S.test;S.test=test;sv(K.cfg,S);
   if(was!==test)jobs=test?ld(K.test,{}):ld(K.jobs,{});
+  mPulled=false;
   document.documentElement.lang=S.lang;
   dlg();restartTimer();render();checkAndon();toast(tt('saved'));
 }
