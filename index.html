@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>部品供給 呼び出し</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;background:#0f172a;color:#f1f5f9;word-break:keep-all;word-break:auto-phrase;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;border:0;border-radius:.8rem;min-height:4rem;padding:.4rem 1rem;font-size:1.15rem;font-weight:700;background:#334155;cursor:pointer}
+button:active{filter:brightness(1.3)}
+input,textarea,select{font:inherit;font-size:1.1rem;padding:.6rem;border-radius:.6rem;border:2px solid #475569;background:#1e293b;color:#f1f5f9;min-height:3rem;width:100%}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.4rem .7rem;background:#1e293b;border-bottom:2px solid #334155}
+header h1{font-size:1.1rem;margin:0;flex:1 1 auto}
+header h1 small{font-weight:400;color:#94a3b8;margin-left:.4rem}
+.chip{padding:.25rem .7rem;border-radius:2rem;background:#334155;font-size:.95rem;font-weight:700}
+.chip.ok{background:#166534}.chip.ng{background:#991b1b}
+#tbar{display:flex;gap:.4rem;padding:.4rem .7rem;background:#422006;align-items:center;flex-wrap:wrap}
+#tbar span{font-size:.95rem;font-weight:700}#tbar button{min-height:2.6rem;flex:1;background:#78350f}#tbar button.on{background:#d97706}
+main{flex:1;overflow:auto;padding:.7rem}
+.hide{display:none!important}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.6rem}
+.seg{display:flex;gap:.3rem}.seg button{min-width:6rem}.seg button.on{background:#2563eb}
+.step{display:flex;align-items:center;gap:.4rem}.step button{min-width:4rem}.step b{font-size:1.6rem;min-width:2.5rem;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11.5rem,1fr));gap:.6rem}
+.pb{display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;min-height:5.6rem;background:#1e3a5f;text-align:left;border:3px solid transparent}
+.pb .h{font-size:1.25rem}.pb .s{font-size:.95rem;color:#cbd5e1;font-weight:400}.pb .st{font-size:1rem;margin-top:.1rem}
+.pb.s-wait{background:#a16207;border-color:#facc15}.pb.s-go{background:#166534;border-color:#4ade80}
+.mine{margin-bottom:.8rem}
+.row{display:grid;grid-template-columns:5.5rem 1fr auto;gap:.6rem;align-items:center;background:#1e293b;border-left:.6rem solid #475569;border-radius:.6rem;padding:.5rem .7rem;margin-bottom:.5rem}
+.row .t{font-size:1.5rem;font-weight:800;text-align:center}
+.row .m b{font-size:1.25rem}.row .m div{color:#cbd5e1;font-size:.95rem}
+.row .b{display:flex;gap:.4rem}
+.row.y{border-left-color:#facc15;background:#3a3410}.row.r{border-left-color:#ef4444;background:#4a1515}.row.g{border-left-color:#4ade80}
+.empty{text-align:center;color:#94a3b8;padding:2.5rem 1rem;font-size:1.2rem}
+.go-b{background:#16a34a}.ng-b{background:#b45309}.ok-b{background:#2563eb}
+table{width:100%;border-collapse:collapse}th,td{padding:.45rem .5rem;border-bottom:1px solid #334155;text-align:left;font-size:.95rem}th{color:#94a3b8}
+.sum{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.7rem}.sum div{background:#1e293b;border-radius:.6rem;padding:.5rem 1rem}.sum b{font-size:1.5rem}
+#andon{position:fixed;inset:0;background:#facc15;color:#111;display:none;flex-direction:column;gap:.8rem;z-index:90;padding:1rem;animation:an .6s infinite;overflow:auto}
+#andon.on{display:flex}
+@keyframes an{50%{background:#dc2626;color:#fff}}
+#andon h2{margin:0;font-size:2.2rem;text-align:center}
+#andon .card{background:rgba(255,255,255,.92);color:#111;border-radius:1rem;padding:.8rem 1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.8rem}
+#andon .card .m{flex:1 1 12rem}#andon .card .m b{font-size:1.7rem}#andon .card .m div{font-size:1.1rem}
+#andon .card button{min-height:5rem;font-size:1.6rem;background:#16a34a;color:#fff;min-width:11rem}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:100;padding:1rem}
+.box{background:#1e293b;border-radius:1rem;padding:1.2rem;max-width:34rem;width:100%;max-height:92vh;overflow:auto}
+.box h3{margin:0 0 .6rem;font-size:1.4rem}
+.box .btns{display:flex;gap:.6rem;margin-top:1rem}.box .btns button{flex:1}
+#start{background:#0f172a;z-index:110;flex-direction:column;text-align:center;font-size:1.6rem;font-weight:700;gap:1rem}
+#start small{font-size:1rem;color:#94a3b8;font-weight:400}
+#toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:#f1f5f9;color:#111;padding:.8rem 1.4rem;border-radius:2rem;font-weight:700;font-size:1.15rem;z-index:200;display:none;max-width:92vw;text-align:center}
+label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1><span id="ttl"></span><small>ver 2026-12-08b</small></h1>
+  <span class="chip" id="cName"></span>
+  <span class="chip" id="cConn"></span>
+  <button id="bSet" style="min-height:2.6rem;padding:.2rem .8rem">⚙</button>
+ </header>
+ <div id="tbar" class="hide"><span>テスト：</span><button data-r="pick">集荷</button><button data-r="lift">リフトマン</button><button data-r="office">事務所</button></div>
+ <main><section id="v-pick"></section><section id="v-lift"></section><section id="v-office"></section></main>
+</div>
+<div id="andon"></div>
+<div class="ov" id="start"><div id="st1"></div><small id="st2"></small></div>
+<div class="ov hide" id="dlg"><div class="box" id="dlgBox"></div></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08b
+   ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
+   ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
+   ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
+   ===================================================================== */
+const VER='2026-12-08b';
+const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
+const SIREN_MS=1700;
+const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
+
+/* ---------- 言葉（日本語・インドネシア語・タガログ語・英語） ---------- */
+const L={
+ja:{title:'部品供給 呼び出し',roles:{pick:'集荷',lift:'リフトマン',office:'事務所'},search:'さがす（背番・品番・置き場）',noparts:'背番がありません。⚙でExcelを読み込んでください。',up:'パレット',ub:'箱',boxu:'箱',askcall:'この部品を呼びますか？',no:'やめる',call:'呼ぶ',called:'呼びました：',dup:'もう呼んでいます',mine:'この端末で呼んでいるもの',wait:'呼び出し中',go:'運んでいます',cancel:'取消',gob:'行きます',done:'届けた',nocalls:'いま呼び出しはありません',andon:'部品の呼び出し',waitm:'分待ち',loc:'置き場',ok:'つながっている',ng:'つながっていません',test:'テスト（この端末だけ）',s1:'画面をタッチして開始',s2:'呼び出しの音を鳴らすために必要です',tcalls:'今日の呼び出し',avg:'届くまでの平均',times:'回',min:'分',csv:'記録をCSVで保存',th:['呼んだ','背番','品番','数','端末','受けた','届けた','待ち(分)','状態'],states:{wait:'呼び出し中',go:'運搬中',done:'届けた',cancel:'取消'},onlyc:'取り消せるのは呼んだ端末だけです',onlyl:'届けられるのは「行きます」を押した人だけです',gos:'行きます',dones:'届けました',cans:'取り消しました',cask:'取り消しますか？',saved:'保存しました',keyerr:'合言葉がちがいます',urlerr:'URLの形がちがいます',xerr:'ファイルを読めませんでした',loaded:'背番を読み込みました：',pn:'品番',since:'に呼出'},
+id:{title:'Panggilan Suplai Part',roles:{pick:'Picking',lift:'Forklift',office:'Kantor'},search:'Cari (no. punggung / no. part / lokasi)',noparts:'Belum ada data. Muat Excel di ⚙.',up:'Palet',ub:'Boks',boxu:'boks',askcall:'Panggil part ini?',no:'Batal',call:'Panggil',called:'Dipanggil: ',dup:'Sudah dipanggil',mine:'Panggilan dari tablet ini',wait:'Menunggu',go:'Sedang diantar',cancel:'Batalkan',gob:'Saya ke sana',done:'Sudah diantar',nocalls:'Tidak ada panggilan',andon:'PANGGILAN PART',waitm:'menit menunggu',loc:'Lokasi',ok:'Terhubung',ng:'Tidak terhubung',test:'Uji (tablet ini saja)',s1:'Sentuh layar untuk mulai',s2:'Diperlukan agar suara panggilan bisa berbunyi',tcalls:'Panggilan hari ini',avg:'Rata-rata sampai diantar',times:'kali',min:'menit',csv:'Simpan catatan CSV',th:['Dipanggil','No. punggung','No. part','Jumlah','Tablet','Diterima','Diantar','Tunggu (mnt)','Status'],states:{wait:'Menunggu',go:'Diantar',done:'Selesai',cancel:'Batal'},onlyc:'Hanya tablet yang memanggil yang bisa membatalkan',onlyl:'Hanya yang menekan "Saya ke sana" yang bisa menyelesaikan',gos:'Saya ke sana',dones:'Sudah diantar',cans:'Dibatalkan',cask:'Batalkan?',saved:'Tersimpan',keyerr:'Kata sandi salah',urlerr:'Format URL salah',xerr:'File tidak bisa dibaca',loaded:'Data dimuat: ',pn:'No. part',since:'dipanggil'},
+tl:{title:'Tawag sa Supply ng Parts',roles:{pick:'Picking',lift:'Forklift',office:'Opisina'},search:'Maghanap (back no. / part no. / lokasyon)',noparts:'Walang data. I-load ang Excel sa ⚙.',up:'Pallet',ub:'Kahon',boxu:'kahon',askcall:'Tawagin ang part na ito?',no:'Huwag',call:'Tawagin',called:'Tinawag: ',dup:'Natawag na',mine:'Mga tawag mula sa tablet na ito',wait:'Naghihintay',go:'Dinadala na',cancel:'Kanselahin',gob:'Pupunta ako',done:'Naihatid na',nocalls:'Walang tawag ngayon',andon:'TAWAG PARA SA PARTS',waitm:'min naghihintay',loc:'Lokasyon',ok:'Nakakonekta',ng:'Hindi nakakonekta',test:'Test (tablet na ito lang)',s1:'Pindutin ang screen para magsimula',s2:'Kailangan ito para tumunog ang tawag',tcalls:'Mga tawag ngayon',avg:'Karaniwang oras bago maihatid',times:'beses',min:'min',csv:'I-save ang talaan (CSV)',th:['Tinawag','Back no.','Part no.','Dami','Tablet','Tinanggap','Naihatid','Hintay (min)','Estado'],states:{wait:'Naghihintay',go:'Dinadala',done:'Tapos',cancel:'Kinansela'},onlyc:'Ang tablet lang na tumawag ang makakakansela',onlyl:'Ang pumindot lang ng "Pupunta ako" ang makakatapos',gos:'Pupunta ako',dones:'Naihatid na',cans:'Kinansela',cask:'Kanselahin?',saved:'Na-save',keyerr:'Mali ang password',urlerr:'Mali ang anyo ng URL',xerr:'Hindi mabasa ang file',loaded:'Na-load ang data: ',pn:'Part no.',since:'tinawag'},
+en:{title:'Parts Supply Call',roles:{pick:'Picking',lift:'Forklift',office:'Office'},search:'Search (back no. / part no. / location)',noparts:'No parts yet. Load the Excel file in ⚙.',up:'Pallet',ub:'Box',boxu:'box',askcall:'Call this part?',no:'Cancel',call:'Call',called:'Called: ',dup:'Already called',mine:'Calls from this tablet',wait:'Waiting',go:'On the way',cancel:'Cancel',gob:"I'm going",done:'Delivered',nocalls:'No calls right now',andon:'PARTS CALL',waitm:'min waiting',loc:'Location',ok:'Connected',ng:'Not connected',test:'Test (this tablet only)',s1:'Touch the screen to start',s2:'Needed so the call sound can play',tcalls:'Calls today',avg:'Average time to deliver',times:'calls',min:'min',csv:'Save log as CSV',th:['Called','Back no.','Part no.','Qty','Tablet','Accepted','Delivered','Wait (min)','Status'],states:{wait:'Waiting',go:'On the way',done:'Delivered',cancel:'Cancelled'},onlyc:'Only the calling tablet can cancel',onlyl:'Only the person who pressed "I\'m going" can finish',gos:"I'm going",dones:'Delivered',cans:'Cancelled',cask:'Cancel this call?',saved:'Saved',keyerr:'Wrong password',urlerr:'URL format is wrong',xerr:'Could not read the file',loaded:'Parts loaded: ',pn:'Part no.',since:'called'}
+};
+const T=()=>L[S.lang]||L.ja, tt=k=>T()[k];
+
+/* ---------- 小さな道具 ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* localStorage のキー名（変えない） */
+const K={cfg:'hojuYobiCfg',master:'hojuYobiMaster',jobs:'hojuYobiJobs',out:'hojuYobiOutbox',test:'hojuYobiTestJobs'};
+let S=Object.assign({},DEF,ld(K.cfg,{}));
+let master=ld(K.master,[]);
+let jobs=S.test?ld(K.test,{}):ld(K.jobs,{});
+let off=0,online=false,unit='p',boxN=1;
+const rtest={pick:'集荷1',lift:'リフト1',office:'事務所'};
+const myRole=()=>S.test?(sessionStorage.getItem('hojuRole')||S.role):S.role;
+const myName=()=>S.test?(sessionStorage.getItem('hojuName')||rtest[myRole()]):S.name;
+const now=()=>Date.now()+off;
+const hhmm=t=>t?new Date(t).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'';
+const mins=ms=>Math.max(0,Math.floor(ms/60000));
+let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2600)}
+const qty=j=>j.unit==='b'?(j.n||1)+tt('boxu'):'1 '+tt('up');
+const saveJobs=()=>sv(S.test?K.test:K.jobs,jobs);
+
+/* ---------- 同期（端末に保存→送信待ち→送る。切れても消えない） ---------- */
+const outbox=()=>ld(K.out,{});
+function upsert(j){
+  j.u=now();jobs[j.id]=j;saveJobs();
+  if(!S.test){const o=outbox();o[j.id]=j;sv(K.out,o);flush()}
+  render();checkAndon();
+}
+async function flush(){
+  if(S.test||!S.gas)return;const o=outbox(),ids=Object.keys(o);if(!ids.length)return;
+  try{
+    const r=await fetch(S.gas,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({key:S.key,action:'upsert',jobs:ids.map(i=>o[i])})});
+    const d=await r.json();
+    if(!d.ok){if(d.error==='key')toast(tt('keyerr'));throw 0}
+    const o2=outbox();ids.forEach(i=>{if(o2[i]&&o2[i].u===o[i].u)delete o2[i]});sv(K.out,o2);
+    (d.rejected||[]).forEach(i=>{delete jobs[i]}); /* 先に別のリフトマンが「行きます」→サーバーの内容を取り直す */
+    setOn(true);
+  }catch(e){setOn(false)}
+}
+async function poll(){
+  if(S.test||!S.gas)return;
+  try{
+    const r=await fetch(S.gas+'?action=list&key='+encodeURIComponent(S.key),{cache:'no-store'});const d=await r.json();
+    if(!d.ok){if(d.error==='key')toast(tt('keyerr'));throw 0}
+    off=d.now-Date.now();setOn(true);
+    const ob=outbox();let ch=false;
+    d.jobs.forEach(j=>{if(ob[j.id])return;const o=jobs[j.id];if(!o||(j.u||0)>(o.u||0)){jobs[j.id]=j;ch=true}});
+    const lim=now()-2*86400000;
+    for(const id in jobs)if(jobs[id].tp<lim&&!ob[id]){delete jobs[id];ch=true}
+    if(ch){saveJobs();render()}
+    checkAndon();
+  }catch(e){setOn(false)}
+}
+function setOn(v){online=v;const c=$('#cConn');
+  if(S.test){c.textContent=tt('test');c.className='chip'}else{c.textContent=v?tt('ok'):tt('ng');c.className='chip '+(v?'ok':'ng')}}
+addEventListener('storage',e=>{if(S.test&&e.key===K.test){jobs=ld(K.test,{});render();checkAndon()}});
+
+/* ---------- 呼び出しの操作 ---------- */
+const active=()=>Object.values(jobs).filter(j=>j.st==='wait'||j.st==='go');
+const activeOf=hin=>active().find(j=>j.hin===hin);
+function askCall(p){
+  const a=activeOf(p.hin);if(a){toast(tt('dup')+'（'+a.tab+'・'+mins(now()-a.tp)+tt('min')+'）');return}
+  dlg(`<h3>${esc(tt('askcall'))}</h3><div style="font-size:1.6rem;font-weight:800">${esc(p.hin)}</div><div style="color:#cbd5e1">${esc(tt('pn'))} ${esc(p.pn)} ／ ${esc(tt('loc'))} ${esc(p.loc)}</div><div style="font-size:1.6rem;margin-top:.6rem">${unit==='p'?'1 '+esc(tt('up')):boxN+esc(tt('boxu'))}</div><div class="btns"><button onclick="dlg()">${esc(tt('no'))}</button><button class="ok-b" onclick="doCall(${esc(JSON.stringify(p.hin))})">${esc(tt('call'))}</button></div>`);
+}
+function doCall(hin){
+  dlg();const p=master.find(x=>x.hin===hin);if(!p)return;
+  if(activeOf(hin)){toast(tt('dup'));return}
+  const t=now();
+  upsert({id:'R-'+myName()+'-'+t,hin:p.hin,pn:p.pn,loc:p.loc,n:unit==='p'?1:boxN,unit,tab:myName(),st:'wait',tp:t,tg:null,td:null,lift:''});
+  toast(tt('called')+p.hin);
+}
+function setSt(id,st){
+  const j=jobs[id];if(!j)return;
+  if(st==='cancel'){if(j.tab!==myName()){toast(tt('onlyc'));return}if(!confirm(tt('cask')))return}
+  if(st==='done'&&j.lift!==myName()){toast(tt('onlyl'));return}
+  if(st==='go'){if(j.st!=='wait')return;j.tg=now();j.lift=myName()}
+  if(st==='done'||st==='cancel')j.td=now();
+  j.st=st;upsert(j);
+  toast(st==='go'?tt('gos'):st==='done'?tt('dones'):tt('cans'));
+}
+
+/* ---------- 画面 ---------- */
+function dlg(h){const o=$('#dlg');if(!h){o.classList.add('hide');return}$('#dlgBox').innerHTML=h;o.classList.remove('hide')}
+function render(){
+  const r=myRole();
+  $('#ttl').textContent=tt('title');$('#st1').textContent=tt('s1');$('#st2').textContent=tt('s2');
+  $('#cName').textContent=myName()+'／'+T().roles[r];
+  $('#tbar').classList.toggle('hide',!S.test);
+  $$('#tbar button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  ['pick','lift','office'].forEach(v=>$('#v-'+v).classList.toggle('hide',v!==r));
+  if(r==='pick')renderPick();else if(r==='lift')renderLift();else renderOffice();
+  setOn(online);tick();
+}
+function renderPick(){
+  const el=$('#v-pick'),q=(el.querySelector('#q')||{}).value||'';
+  const mine=active().filter(j=>j.tab===myName()).sort((a,b)=>a.tp-b.tp);
+  const list=master.filter(p=>!q||(p.hin+p.pn+p.loc).toLowerCase().includes(q.toLowerCase()));
+  el.innerHTML=
+   (mine.length?`<div class="mine"><b>${esc(tt('mine'))}</b>${mine.map(j=>`<div class="row ${j.st==='go'?'g':''}" data-tp="${j.tp}" data-st="${j.st}"><div class="t"><span class="el"></span></div><div class="m"><b>${esc(j.hin)}</b><div>${esc(j.st==='go'?tt('go')+(j.lift?'（'+j.lift+'）':''):tt('wait'))} ／ ${esc(qty(j))}</div></div><div class="b"><button class="ng-b" onclick="setSt(${esc(JSON.stringify(j.id))},'cancel')">${esc(tt('cancel'))}</button></div></div>`).join('')}</div>`:'')+
+   `<div class="bar"><div class="seg"><button class="${unit==='p'?'on':''}" onclick="unit='p';render()">${esc(tt('up'))}</button><button class="${unit==='b'?'on':''}" onclick="unit='b';render()">${esc(tt('ub'))}</button></div>
+    ${unit==='b'?`<div class="step"><button onclick="boxN=Math.max(1,boxN-1);render()">−</button><b>${boxN}</b><button onclick="boxN=Math.min(99,boxN+1);render()">＋</button><span>${esc(tt('boxu'))}</span></div>`:''}
+    <input id="q" placeholder="${esc(tt('search'))}" value="${esc(q)}" style="flex:1 1 12rem;width:auto"></div>
+    <div class="grid">${list.map(p=>{const a=activeOf(p.hin);return `<button class="pb ${a?'s-'+a.st:''}" data-hin="${esc(p.hin)}"><span class="h">${esc(p.hin)}</span><span class="s">${esc(p.pn)}${p.loc?' ／ '+esc(p.loc):''}</span>${a?`<span class="st">${esc(a.st==='go'?tt('go')+(a.lift?'（'+a.lift+'）':''):tt('wait'))} <span class="el" data-tp="${a.tp}"></span></span>`:''}</button>`}).join('')||`<div class="empty">${esc(tt('noparts'))}</div>`}</div>`;
+  const qi=el.querySelector('#q');qi.oninput=()=>{const s=qi.selectionStart;renderPick();const n=el.querySelector('#q');n.focus();n.setSelectionRange(s,s)};
+}
+function renderLift(){
+  const A=active().sort((a,b)=>a.tp-b.tp);
+  $('#v-lift').innerHTML=A.length?A.map(j=>`<div class="row ${j.st==='go'?'g':''}" data-tp="${j.tp}" data-st="${j.st}"><div class="t"><span class="el"></span></div><div class="m"><b>${esc(j.hin)}</b> <span>（${esc(j.pn)}）</span><div>${esc(tt('loc'))} ${esc(j.loc)} ／ ${esc(qty(j))} ／ ${esc(j.tab)} ${hhmm(j.tp)}${esc(tt('since'))}${j.st==='go'?' ／ '+esc(tt('go')+'：'+j.lift):''}</div></div><div class="b">${j.st==='wait'?`<button class="ok-b" onclick="setSt(${esc(JSON.stringify(j.id))},'go')">${esc(tt('gob'))}</button>`:`<button class="go-b" onclick="setSt(${esc(JSON.stringify(j.id))},'done')">${esc(tt('done'))}</button>`}</div></div>`).join(''):`<div class="empty">${esc(tt('nocalls'))}</div>`;
+}
+function renderOffice(){
+  const d0=new Date(now());d0.setHours(0,0,0,0);
+  const A=Object.values(jobs).filter(j=>j.tp>=d0.getTime()).sort((a,b)=>b.tp-a.tp);
+  const dn=A.filter(j=>j.st==='done'),avg=dn.length?Math.round(dn.reduce((s,j)=>s+(j.td-j.tp),0)/dn.length/6000)/10:0;
+  $('#v-office').innerHTML=`<div class="sum"><div>${esc(tt('tcalls'))}<br><b>${A.filter(j=>j.st!=='cancel').length}</b> ${esc(tt('times'))}</div><div>${esc(tt('avg'))}<br><b>${avg}</b> ${esc(tt('min'))}</div></div>
+   <div style="margin-bottom:.6rem"><button onclick="csv()">${esc(tt('csv'))}</button></div>
+   <table><tr>${T().th.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${A.map(j=>`<tr><td>${hhmm(j.tp)}</td><td>${esc(j.hin)}</td><td>${esc(j.pn)}</td><td>${esc(qty(j))}</td><td>${esc(j.tab)}</td><td>${hhmm(j.tg)}</td><td>${j.st==='done'?hhmm(j.td):''}</td><td>${j.st==='done'?mins(j.td-j.tp):''}</td><td>${esc(T().states[j.st])}</td></tr>`).join('')}</table>`;
+}
+function csv(){
+  const A=Object.values(jobs).sort((a,b)=>a.tp-b.tp),f=t=>t?new Date(t).toLocaleString('ja-JP'):'';
+  const rows=[['呼んだ時刻','背番','品番','置き場','数','単位','呼んだ端末','受けた時刻','届けた時刻','待ち分','リフトマン','状態']].concat(A.map(j=>[f(j.tp),j.hin,j.pn,j.loc,j.n,j.unit==='b'?'箱':'パレット',j.tab,f(j.tg),j.st==='done'?f(j.td):'',j.st==='done'?mins(j.td-j.tp):'',j.lift,j.st]));
+  const b=new Blob(['﻿'+rows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='補充呼び出し記録.csv';a.click();
+}
+function tick(){
+  $$('.row[data-tp]').forEach(r=>{const m=mins(now()-r.dataset.tp),e=r.querySelector('.el');if(e)e.textContent=m+tt('min');
+    r.classList.toggle('r',r.dataset.st==='wait'&&m>=S.red);r.classList.toggle('y',r.dataset.st==='wait'&&m>=S.yellow&&m<S.red)});
+  $$('.pb .el[data-tp]').forEach(e=>e.textContent=mins(now()-e.dataset.tp)+tt('min'));
+}
+setInterval(tick,1000);
+
+/* ---------- あんどん：リフトマン端末だけ、全面の点滅＋サイレン（「行きます」まで鳴る） ---------- */
+let ac=null,andonTimer=null;
+function unlockAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+function siren(){
+  if(!ac)return;
+  try{
+    if(!ac._cmp){ac._cmp=ac.createDynamicsCompressor();ac._cmp.threshold.value=-10;ac._cmp.ratio.value=4;ac._cmp.connect(ac.destination)}
+    const t0=ac.currentTime;
+    [[2000,0],[1300,.35],[2000,.7],[1300,1.05]].forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(ac._cmp);
+      g.gain.setValueAtTime(1,t0+d);g.gain.setValueAtTime(0,t0+d+.33);o.start(t0+d);o.stop(t0+d+.34)});
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate([300,100,300]);
+}
+function checkAndon(){
+  const W=myRole()==='lift'?Object.values(jobs).filter(j=>j.st==='wait').sort((a,b)=>a.tp-b.tp):[];
+  const a=$('#andon');
+  if(!W.length){a.classList.remove('on');clearInterval(andonTimer);andonTimer=null;return}
+  a.innerHTML='<h2>'+esc(tt('andon'))+'</h2>'+W.map(j=>`<div class="card"><div class="m"><b>${esc(j.hin)}</b>（${esc(j.pn)}）<div>${esc(tt('loc'))} ${esc(j.loc)} ／ ${esc(qty(j))} ／ ${esc(j.tab)} ／ ${mins(now()-j.tp)}${esc(tt('waitm'))}</div></div><button onclick="setSt(${esc(JSON.stringify(j.id))},'go')">${esc(tt('gob'))}</button></div>`).join('');
+  a.classList.add('on');
+  if(!andonTimer){siren();andonTimer=setInterval(siren,SIREN_MS)}
+}
+setInterval(()=>{if($('#andon').classList.contains('on'))checkAndon()},15000);
+let wl=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+
+/* ---------- 背番一覧の読み込み（Excel .xlsx／CSV。ライブラリなし） ---------- */
+async function inflate(u8){return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=u8.length-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(u8.subarray(p+46,p+46+nl));
+    const st=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=u8.subarray(st,st+cs);
+    files[name]=()=>m===8?inflate(raw):Promise.resolve(raw);
+    p+=46+nl+el+cl;
+  }
+  return files;
+}
+const colIdx=r=>{let n=0;for(const c of r.replace(/\d/g,''))n=n*26+c.charCodeAt(0)-64;return n-1};
+async function readXlsx(buf){
+  const z=await unzip(buf),dec=async n=>new TextDecoder().decode(await z[n]()),dp=new DOMParser();
+  let ss=[];
+  if(z['xl/sharedStrings.xml']){
+    const x=dp.parseFromString(await dec('xl/sharedStrings.xml'),'text/xml');
+    ss=[...x.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+  }
+  const names=Object.keys(z).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/\d+/g).pop())-parseInt(b.match(/\d+/g).pop()));
+  for(const nm of names){
+    const x=dp.parseFromString(await dec(nm),'text/xml'),rows=[];
+    [...x.getElementsByTagName('row')].forEach(rw=>{
+      const a=[];
+      [...rw.getElementsByTagName('c')].forEach(c=>{
+        const i=colIdx(c.getAttribute('r')||'A1'),t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0];
+        let val='';
+        if(t==='s'&&v)val=ss[+v.textContent]||'';
+        else if(t==='inlineStr')val=[...c.getElementsByTagName('t')].map(q=>q.textContent).join('');
+        else if(v)val=v.textContent;
+        a[i]=String(val).trim();
+      });
+      rows.push(a);
+    });
+    if(rows.length>1)return rows;
+  }
+  return [];
+}
+function readCsv(buf){
+  let s=new TextDecoder('utf-8').decode(buf);
+  if(s.includes('�'))try{s=new TextDecoder('shift_jis').decode(buf)}catch(e){}
+  const rows=[];let r=[],c='',q=false;
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+    else if(ch==='"')q=true;else if(ch===','){r.push(c.trim());c=''}
+    else if(ch==='\n'){r.push(c.trim());rows.push(r);r=[];c=''}else if(ch!=='\r')c+=ch}
+  if(c||r.length){r.push(c.trim());rows.push(r)}
+  return rows;
+}
+function toMaster(rows){
+  let h=-1,se=5,pn=3,box=6,loc=-1,dest=-1;
+  for(let i=0;i<Math.min(rows.length,10);i++){
+    const j=(rows[i]||[]).findIndex(x=>x&&x.includes('協豊背番号'));
+    if(j>=0){h=i;se=j;
+      (rows[i]||[]).forEach((x,k)=>{x=x||'';
+        if(x==='品番'||(x.includes('品番')&&!x.includes('協豊')&&pn===3&&k!==se))pn=k;
+        if(x.includes('収容数'))box=k;
+        if(x.includes('置き場')||x.includes('置場')||x.includes('棚番'))loc=k;
+        if(x.includes('納入先')||x.includes('受入'))dest=k});
+      break}
+  }
+  if(h<0)h=0; /* 見出しが見つからなければ F列＝協豊背番号 */
+  const seen={},out=[];
+  for(let i=h+1;i<rows.length;i++){
+    const r=rows[i]||[],s=(r[se]||'').trim();
+    if(!s||seen[s])continue;seen[s]=1;
+    out.push({hin:s,pn:(r[pn]||'').trim(),loc:loc>=0?(r[loc]||'').trim():'',box:parseInt(r[box])||0,dest:dest>=0?(r[dest]||'').trim():''});
+  }
+  return out;
+}
+async function loadFile(f){
+  try{
+    const buf=await f.arrayBuffer();
+    const rows=/\.xlsx$/i.test(f.name)?await readXlsx(buf):readCsv(buf);
+    const m=toMaster(rows);if(!m.length)throw 0;
+    master=m;sv(K.master,master);dlg();render();toast(tt('loaded')+m.length);
+  }catch(e){toast(tt('xerr'))}
+}
+
+/* ---------- 設定 ---------- */
+function openSet(){
+  dlg(`<h3>⚙</h3>
+  <label class="l">言葉</label><select id="sLang"><option value="ja">日本語</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="en">English</option></select>
+  <label class="l">この端末の名前</label><input id="sName" value="${esc(S.name)}">
+  <label class="l">この端末の役わり（リフトマンの端末だけ音が鳴ります）</label>
+  <select id="sRole"><option value="pick">集荷</option><option value="lift">リフトマン</option><option value="office">事務所</option></select>
+  <label class="l">背番一覧（Excel .xlsx か CSV）を読み込む　いま：${master.length}件</label><input id="sFile" type="file" accept=".xlsx,.csv">
+  <label class="l">待ち時間の色：黄色にする分／赤にする分</label>
+  <div style="display:flex;gap:.5rem"><input id="sY" type="number" min="1" value="${S.yellow}"><input id="sR" type="number" min="1" value="${S.red}"></div>
+  <label class="l"><input type="checkbox" id="sTest" ${S.test?'checked':''} style="width:auto;min-height:0"> テストモード（この端末だけ・Wi-Fi不要。ブラウザを2タブ開くと2台のふり）</label>
+  <label class="l">Apps Script のURL（https://script.google.com/…/exec）</label><input id="sGas" value="${esc(S.gas)}">
+  <label class="l">合言葉</label><input id="sKey" type="password" value="${esc(S.key)}">
+  <label class="l">読み直す間かく（秒）</label><select id="sPoll"><option>3</option><option>5</option><option>10</option></select>
+  <div class="btns"><button onclick="dlg()">閉じる</button><button class="ok-b" onclick="saveSet()">保存</button></div>`);
+  $('#sLang').value=S.lang;$('#sRole').value=S.role;$('#sPoll').value=String(S.poll);
+  $('#sFile').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
+}
+function saveSet(){
+  const gas=$('#sGas').value.trim(),test=$('#sTest').checked;
+  if(!test&&gas&&!URL_RE.test(gas)){toast(tt('urlerr'));return}
+  S.lang=$('#sLang').value;S.name=$('#sName').value.trim()||DEF.name;S.role=$('#sRole').value;
+  S.yellow=+$('#sY').value||5;S.red=Math.max(S.yellow+1,+$('#sR').value||10);
+  S.gas=gas;S.key=$('#sKey').value;S.poll=+$('#sPoll').value||3;
+  const was=S.test;S.test=test;sv(K.cfg,S);
+  if(was!==test)jobs=test?ld(K.test,{}):ld(K.jobs,{});
+  document.documentElement.lang=S.lang;
+  dlg();restartTimer();render();checkAndon();toast(tt('saved'));
+}
+
+/* ---------- 起動 ---------- */
+let pollT=null;
+function restartTimer(){clearInterval(pollT);pollT=setInterval(()=>{flush();poll()},(S.poll||3)*1000);flush();poll()}
+$$('#tbar button').forEach(b=>b.onclick=()=>{sessionStorage.setItem('hojuRole',b.dataset.r);sessionStorage.setItem('hojuName',rtest[b.dataset.r]);render();checkAndon()});
+$('#bSet').onclick=openSet;
+$('#v-pick').addEventListener('click',e=>{const b=e.target.closest('.pb');if(b){const p=master.find(x=>x.hin===b.dataset.hin);if(p)askCall(p)}});
+$('#start').onclick=()=>{unlockAudio();keepAwake();$('#start').classList.add('hide');checkAndon()};
+document.addEventListener('pointerdown',unlockAudio);
+/* 背番一覧が空のテストモードだけ、動作確認用の仮データを出す（実データではありません） */
+if(!master.length&&S.test)master=[1,2,3,4,5,6].map(i=>({hin:'TEST-0'+i,pn:'SAMPLE-'+i,loc:'A-'+i,box:20,dest:''}));
+document.documentElement.lang=S.lang;
+render();restartTimer();
+</script>
+</body>
+</html>
