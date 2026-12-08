@@ -19,7 +19,8 @@
 - 文字は `word-break:auto-phrase`（1〜2文字だけ次の行に送られる改行にしない）。
 - 4言語：日本語（ja）・インドネシア語（id）・タガログ語（tl）・英語（en）。画面の文言は `const L={…}` に足す。⚙ の中は日本語のまま。
 - TPS の考え方：あんどん（呼び出し中＝黄、運搬中＝緑、待ちが長いと黄→赤）、ポカヨケ（二重呼び出し防止、取消は呼んだ端末だけ、届けたは「行きます」を押した人だけ、一覧の置きかえは件数を見せて確認）。デザインより「ひと目で異常が分かる」を優先する。
-- 数量：パレット（unit:'p'、n=1）か箱（unit:'b'、n=箱数・整数）。
+- 数量：パレット（unit:'p'、n=1 か 2。基本は1枚、「2枚」を選べる。呼んだら1枚に戻す。2枚は橙で目立たせる）か箱（unit:'b'、n=箱数・整数）。
+- 「行きます」は長押し（0.4秒）で決定（通りがかりの誤タップ防止）。
 - 動きは CSS の transform／opacity 中心。`prefers-reduced-motion` では止める（あんどんの点滅だけは止めない）。
 - **localStorage のキー名は変えない**：`hojuYobiCfg` `hojuYobiMaster` `hojuYobiJobs` `hojuYobiOutbox` `hojuYobiTestJobs` `hojuYobiMasterU` `hojuYobiMasterOut`
 - PR は頼まれたときだけ。
