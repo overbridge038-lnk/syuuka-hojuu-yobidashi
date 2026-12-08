@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>部品供給 呼び出し</title>
 <style>
-/* ===== サイバーSF・スペースHUD風（ver 2026-12-08p）
+/* ===== サイバーSF・スペースHUD風（ver 2026-12-08q）
    動きは transform／opacity だけ（GPUで軽く動く）。「動きを減らす」設定の端末では止める。 ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#00f0ff;--cy2:#38bdf8;--bg1:#060d18;--bg2:#0b1628;--line:rgba(0,240,255,.35);--glow:0 0 .5rem rgba(0,240,255,.55)}
@@ -179,13 +179,13 @@ table{width:100%;border-collapse:collapse;background:rgba(6,13,24,.7)}th,td{padd
 .an-met b{font-size:clamp(1.3rem,4.4vw,1.8rem);color:#fff}
 .an-met .w svg{color:var(--cc)}.an-card.lv-y .an-met .w b,.an-card.lv-r .an-met .w b{color:var(--cc)}
 .an-from{text-align:center;font-size:.85rem;letter-spacing:.14em;color:#7dd3fc}
-/* 「行きます」：大きく。長押し（0.6秒）で決定＝通りがかりに触れただけでは押されない */
+/* 「行きます」：大きく。長押し（0.4秒）で決定＝通りがかりに触れただけでは押されない */
 .an-go{position:relative;overflow:hidden;width:100%;min-height:6.4rem;display:flex;align-items:center;justify-content:center;gap:1rem;touch-action:none;
   background:linear-gradient(180deg,#065f46,#064e3b);border:3px solid #34d399;border-radius:.6rem;color:#fff;
   box-shadow:0 0 1.4rem rgba(52,211,153,.55),inset 0 0 1.2rem rgba(52,211,153,.3);transition:transform .12s}
 .an-go .fill{position:absolute;inset:0;background:linear-gradient(90deg,#10b981,#6ee7b7);transform:scaleX(0);transform-origin:0 50%;transition:transform .15s;z-index:0}
 .an-go.hold{transform:scale(.97)}
-.an-go.hold .fill{transform:scaleX(1);transition:transform .6s linear}
+.an-go.hold .fill{transform:scaleX(1);transition:transform .4s linear}
 .an-go>span:not(.fill){position:relative;z-index:1}
 .an-go .lb b{display:block;font-size:clamp(1.9rem,6vw,2.6rem);line-height:1.15}
 .an-go .lb small{display:block;font-size:.9rem;letter-spacing:.08em;color:#d1fae5}
@@ -274,7 +274,7 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 <div id="bg"><div class="stars s1"></div><div class="stars s2"></div><div class="ring"></div><div class="ring r2"></div><div class="planet"></div></div>
 <div id="app">
  <header>
-  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08p</small></h1>
+  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08q</small></h1>
   <span class="chip" id="cName"><span class="dot" style="background:#38bdf8"></span><span></span></span>
   <span class="chip ng hide" id="cWake" role="button"><span class="dot"></span><span></span></span>
   <span class="chip" id="cConn"><span class="dot"></span><span></span></span>
@@ -301,12 +301,12 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 
 <script>
 /* =====================================================================
-   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08p
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08q
    ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
    ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
    ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
    ===================================================================== */
-const VER='2026-12-08p';
+const VER='2026-12-08q';
 const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
 const SIREN_MS=1700;
 const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
@@ -538,8 +538,8 @@ function checkAndon(){
   if(!andonTimer){siren();andonTimer=setInterval(siren,SIREN_MS)}
 }
 setInterval(()=>{if($('#andon').classList.contains('on'))checkAndon()},15000);
-/* 「行きます」は長押し（0.6秒）で決定：通りがかりに触れた・手袋がかすっただけでは押されない（ポカヨケ） */
-const HOLD_MS=600;let holdT=null;
+/* 「行きます」は長押し（0.4秒）で決定：通りがかりに触れた・手袋がかすっただけでは押されない（ポカヨケ） */
+const HOLD_MS=400;let holdT=null;
 (()=>{const a=$('#andon');
   a.addEventListener('pointerdown',e=>{const b=e.target.closest('.an-go');if(!b||holdT)return;e.preventDefault();
     try{b.setPointerCapture(e.pointerId)}catch(x){}
