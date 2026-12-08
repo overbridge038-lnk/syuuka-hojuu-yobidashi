@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>部品供給 呼び出し</title>
 <style>
-/* ===== サイバーSF・スペースHUD風（ver 2026-12-08w）
+/* ===== サイバーSF・スペースHUD風（ver 2026-12-08x）
    動きは transform／opacity だけ（GPUで軽く動く）。「動きを減らす」設定の端末では止める。 ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#00f0ff;--cy2:#38bdf8;--bg1:#060d18;--bg2:#0b1628;--line:rgba(0,240,255,.35);--glow:0 0 .5rem rgba(0,240,255,.55)}
@@ -48,6 +48,10 @@ header h1 small{font-weight:400;color:#7dd3fc;letter-spacing:0;text-shadow:none}
 .chip.ok{border-color:rgba(74,222,128,.6)}.chip.ok .dot{background:#4ade80;box-shadow:0 0 .5rem #4ade80;animation:pulse 1.6s ease-in-out infinite}
 .chip.ng{border-color:rgba(248,113,113,.7);background:rgba(127,29,29,.45)}.chip.ng .dot{background:#f87171;animation:pulse .8s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.4}}
+/* 言葉の切りかえと ⚙ はひとまとまり（せまい画面でも離れない） */
+.hset{display:inline-flex;align-items:center;gap:.4rem;flex:none}
+/* 言葉の切りかえ：⚙ の左横（設定を開かずに、その場で切りかえる） */
+#hLang{width:auto;min-height:2.6rem;padding:.2rem .5rem;font-size:.95rem;font-weight:700;border:1px solid var(--line);border-radius:.4rem;background:rgba(0,240,255,.06);color:#e0f7ff;max-width:11rem}
 #bSet{min-height:2.6rem;padding:.2rem .8rem;border:1px solid var(--line);border-radius:.4rem;background:rgba(0,240,255,.06)}
 #tbar{display:flex;gap:.4rem;padding:.4rem .7rem;background:rgba(66,32,6,.75);align-items:center;flex-wrap:wrap}
 #tbar span{font-size:.95rem;font-weight:700}#tbar button{min-height:2.6rem;flex:1;background:#78350f}#tbar button.on{background:#d97706}
@@ -285,11 +289,12 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 <div id="bg"><div class="stars s1"></div><div class="stars s2"></div><div class="ring"></div><div class="ring r2"></div><div class="planet"></div></div>
 <div id="app">
  <header>
-  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08w</small></h1>
+  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-08x</small></h1>
   <span class="chip" id="cName"><span class="dot" style="background:#38bdf8"></span><span></span></span>
   <span class="chip ng hide" id="cWake" role="button"><span class="dot"></span><span></span></span>
   <span class="chip" id="cConn"><span class="dot"></span><span></span></span>
-  <button id="bSet">⚙</button>
+  <span class="hset"><select id="hLang" aria-label="language"><option value="ja">日本語</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="en">English</option></select>
+  <button id="bSet">⚙</button></span>
  </header>
  <div id="tbar" class="hide"><span>テスト：</span><button data-r="pick">集荷</button><button data-r="lift">リフトマン</button><button data-r="office">事務所</button></div>
  <main><section id="v-pick"></section><section id="v-lift"></section><section id="v-office"></section></main>
@@ -312,12 +317,12 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 
 <script>
 /* =====================================================================
-   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08w
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-08x
    ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
    ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
    ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
    ===================================================================== */
-const VER='2026-12-08w';
+const VER='2026-12-08x';
 const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
 const SIREN_MS=1700;
 const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
@@ -729,7 +734,6 @@ async function loadFile(f){
 /* ---------- 設定 ---------- */
 function openSet(){
   dlg(`<h3>⚙</h3>
-  <label class="l">言葉</label><select id="sLang"><option value="ja">日本語</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="en">English</option></select>
   <label class="l">この端末の名前</label><input id="sName" value="${esc(S.name)}">
   <label class="l">この端末の役わり（リフトマンの端末だけ音が鳴ります）</label>
   <select id="sRole"><option value="pick">${esc(T().roles.pick)}</option><option value="lift">${esc(T().roles.lift)}</option><option value="office">${esc(T().roles.office)}</option></select>
@@ -743,13 +747,13 @@ function openSet(){
   <label class="l">合言葉</label><input id="sKey" type="password" value="${esc(S.key)}">
   <label class="l">読み直す間かく（秒）</label><select id="sPoll"><option>3</option><option>5</option><option>10</option></select>
   <div class="btns"><button onclick="dlg()">閉じる</button><button class="ok-b" onclick="saveSet()">保存</button></div>`);
-  $('#sLang').value=S.lang;$('#sRole').value=S.role;$('#sPoll').value=String(S.poll);
+  $('#sRole').value=S.role;$('#sPoll').value=String(S.poll);
   $('#sFile').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
 }
 function saveSet(){
   const gas=$('#sGas').value.trim(),test=$('#sTest').checked;
   if(!test&&gas&&!URL_RE.test(gas)){toast(tt('urlerr'));return}
-  S.lang=$('#sLang').value;S.name=$('#sName').value.trim()||DEF.name;S.role=$('#sRole').value;
+  S.name=$('#sName').value.trim()||DEF.name;S.role=$('#sRole').value;
   S.yellow=+$('#sY').value||5;S.red=Math.max(S.yellow+1,+$('#sR').value||10);
   S.gas=gas;S.key=$('#sKey').value;S.poll=+$('#sPoll').value||3;
   const was=S.test;S.test=test;sv(K.cfg,S);
@@ -764,6 +768,8 @@ let pollT=null;
 function restartTimer(){clearInterval(pollT);pollT=setInterval(()=>{flush();poll()},(S.poll||3)*1000);flush();poll()}
 $$('#tbar button').forEach(b=>b.onclick=()=>{sessionStorage.setItem('hojuRole',b.dataset.r);sessionStorage.setItem('hojuName',rtest[b.dataset.r]);render();checkAndon()});
 $('#bSet').onclick=openSet;
+$('#hLang').value=S.lang;
+$('#hLang').onchange=e=>{S.lang=e.target.value;sv(K.cfg,S);document.documentElement.lang=S.lang;render();checkAndon()};
 /* 直した Excel を画面のどこにでもドラッグ＆ドロップ → 背番一覧を置きかえ */
 let dragN=0;const dz=$('#dropz');
 addEventListener('dragenter',e=>{if([...(e.dataTransfer.types||[])].includes('Files')){dragN++;dz.textContent=tt('drop');dz.classList.add('on')}});
