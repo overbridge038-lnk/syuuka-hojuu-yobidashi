@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>部品供給 呼び出し</title>
 <style>
-/* ===== サイバーSF・スペースHUD風（ver 2026-12-15a）
+/* ===== サイバーSF・スペースHUD風（ver 2026-12-15b）
    動きは transform／opacity だけ（GPUで軽く動く）。「動きを減らす」設定の端末では止める。 ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#00f0ff;--cy2:#38bdf8;--bg1:#060d18;--bg2:#0b1628;--line:rgba(0,240,255,.35);--glow:0 0 .5rem rgba(0,240,255,.55)}
@@ -289,7 +289,7 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 <div id="bg"><div class="stars s1"></div><div class="stars s2"></div><div class="ring"></div><div class="ring r2"></div><div class="planet"></div></div>
 <div id="app">
  <header>
-  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-15a</small></h1>
+  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-15b</small></h1>
   <span class="chip" id="cName"><span class="dot" style="background:#38bdf8"></span><span></span></span>
   <span class="chip ng hide" id="cWake" role="button"><span class="dot"></span><span></span></span>
   <span class="chip" id="cConn"><span class="dot"></span><span></span></span>
@@ -317,12 +317,12 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 
 <script>
 /* =====================================================================
-   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-15a
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-15b
    ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
    ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
    ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
    ===================================================================== */
-const VER='2026-12-15a';
+const VER='2026-12-15b';
 const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
 const SIREN_MS=1700;
 const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
@@ -738,11 +738,16 @@ const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');t+='='.repeat((4-t.length
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 async function fcmJ(url,opt){const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
 /* Firebase の宛先（トークン）を作る：①この端末のプッシュの受け口 ②Firebase の端末ID ③宛先の登録 */
-async function fcmToken(){
-  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+/* 途中で止まったまま返ってこないときに、どこで止まったかを出す（2026-12-15b） */
+const tmo=(p,ms,what)=>Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error(what+'が返ってきません')),ms))]);
+async function fcmToken(st){
+  st=st||(()=>{});
+  st('2/4 通知の受け口を準備中…');
+  const reg=await tmo(navigator.serviceWorker.register('sw.js'),20000,'受け口（sw.js）の登録');await tmo(navigator.serviceWorker.ready,20000,'受け口（sw.js）の準備');
   let sub=await reg.pushManager.getSubscription();
   if(sub&&sub.options&&sub.options.applicationServerKey&&b64u(sub.options.applicationServerKey)!==FCM.vapid){await sub.unsubscribe();sub=null}
-  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(FCM.vapid)});
+  if(!sub)sub=await tmo(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(FCM.vapid)}),30000,'プッシュの受け口（Google）');
+  st('3/4 Firebase に登録中…');
   const fb=crypto.getRandomValues(new Uint8Array(17));fb[0]=0b01110000+(fb[0]%0b00010000);const fid=b64u(fb).substr(0,22);
   const ins=await fcmJ(`https://firebaseinstallations.googleapis.com/v1/projects/${FCM.project}/installations`,{method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':FCM.apiKey},body:JSON.stringify({fid,authVersion:'FIS_v2',appId:FCM.appId,sdkVersion:'w:0.6.4'})});
@@ -760,19 +765,26 @@ async function pushGas(body){
 }
 /* test=true：登録してすぐテスト通知を送る（⚙ のボタン）。false：だまって登録し直す（7日ごと・名前を変えたとき） */
 async function pushOn(test){
-  const st=m=>{const e=$('#pushSt');if(e)e.textContent=m};
+  const st=m=>{if(!test)return;const e=$('#pushSt');if(e){e.textContent=m;e.style.color=/^できません/.test(m)?'#fca5a5':'#fde047'}};
+  if(test)st('押しました。準備中…');
   try{
     if(S.test||!S.gas)throw new Error('テストモードを外し、Apps Script のURLと合言葉を入れて「保存」してから押してください');
     if(!pushOK())throw new Error('この端末・ブラウザでは使えません（Android の Chrome で開いてください）');
-    if(test)st('準備中…');
-    if(await Notification.requestPermission()!=='granted')throw new Error('通知が「許可しない」になっています。Chrome の設定 → サイトの設定 → 通知 で許可してください');
-    const tok=await fcmToken();
+    st('1/4 通知の許可を待っています（画面に「許可」が出たら押してください。アドレス欄の🔔のこともあります）');
+    const perm=Notification.permission==='granted'?'granted':await tmo(new Promise(r=>{const x=Notification.requestPermission(r);if(x&&x.then)x.then(r)}),60000,'通知の許可');
+    if(perm!=='granted')throw new Error('通知が「許可しない」になっています。Chrome の設定 → サイトの設定 → 通知 で許可してください');
+    const tok=await fcmToken(st);
+    st('4/4 Apps Script に登録中…');
     const old=ld(PUSH_K,null);
     const d=await pushGas({on:true,dev:S.name,tok,old:old&&old.tok!==tok?old.tok:'',test:!!test});
     sv(PUSH_K,{tok,at:Date.now(),dev:S.name});
-    if(test){st(d.sent?'テスト通知を送りました。「部品の呼び出し」の通知が出れば成功です（通知を受ける端末：'+d.n+'台）':'登録はできましたが、テスト通知が送れませんでした（'+(d.err||'不明')+'）');}
+    if(test){const e=$('#pushSt');if(e)e.style.color='#86efac';st(d.sent?'テスト通知を送りました。「部品の呼び出し」の通知が出れば成功です（通知を受ける端末：'+d.n+'台）':'登録はできましたが、テスト通知が送れませんでした（'+(d.err||'不明')+'）');}
     return true;
-  }catch(e){if(test){st('できませんでした：'+(e.message||e));toast('通知の登録ができませんでした')}return false}
+  }catch(e){if(test){const m=String(e.message||e);
+    const hint=/permission denied|NotAllowed/i.test(m)?'（Chrome の通知が許可されていません。Chrome の ⋮ → 設定 → サイトの設定 → 通知 で、このページを「許可」にしてください）'
+      :/push service|AbortError|Registration failed/i.test(m)?'（Google のプッシュにつながりません。Google Play 開発者サービスが動いているか、Wi-Fi が Google を止めていないかを確かめてください）'
+      :/Failed to fetch|NetworkError/i.test(m)?'（インターネットにつながりません）':'';
+    st('できませんでした：'+m+hint);toast('通知の登録ができませんでした')}return false}
 }
 async function pushOff(){
   const o=ld(PUSH_K,null);localStorage.removeItem(PUSH_K);
