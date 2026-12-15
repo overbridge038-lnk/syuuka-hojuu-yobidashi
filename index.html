@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>部品供給 呼び出し</title>
 <style>
-/* ===== サイバーSF・スペースHUD風（ver 2026-12-11a）
+/* ===== サイバーSF・スペースHUD風（ver 2026-12-15a）
    動きは transform／opacity だけ（GPUで軽く動く）。「動きを減らす」設定の端末では止める。 ===== */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cy:#00f0ff;--cy2:#38bdf8;--bg1:#060d18;--bg2:#0b1628;--line:rgba(0,240,255,.35);--glow:0 0 .5rem rgba(0,240,255,.55)}
@@ -289,7 +289,7 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 <div id="bg"><div class="stars s1"></div><div class="stars s2"></div><div class="ring"></div><div class="ring r2"></div><div class="planet"></div></div>
 <div id="app">
  <header>
-  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-11a</small></h1>
+  <h1><svg class="ship" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3c6 6 9 14 9 23l-4 6H19l-4-6c0-9 3-17 9-23z" fill="#0b1628" stroke="#00f0ff" stroke-width="2"/><circle cx="24" cy="18" r="4" fill="#38bdf8"/><path d="M15 26l-7 8 8-1M33 26l7 8-8-1" fill="none" stroke="#00f0ff" stroke-width="2"/><path d="M20 33l4 11 4-11" fill="#f59e0b" opacity=".9"/></svg><span id="ttl"></span><small>ver 2026-12-15a</small></h1>
   <span class="chip" id="cName"><span class="dot" style="background:#38bdf8"></span><span></span></span>
   <span class="chip ng hide" id="cWake" role="button"><span class="dot"></span><span></span></span>
   <span class="chip" id="cConn"><span class="dot"></span><span></span></span>
@@ -317,12 +317,12 @@ label.l{display:block;margin:.7rem 0 .2rem;color:#cbd5e1;font-size:.95rem}
 
 <script>
 /* =====================================================================
-   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-11a
+   部品供給 呼び出し（GitHub Pages用・Apps Script版）  ver 2026-12-15a
    ・URLと合言葉は端末の中（localStorage）にだけ保存する。このファイルには書かない。
    ・背番一覧は、端末ごとに⚙からExcel（.xlsx）かCSVを読み込む。このファイルには入れない。
    ・数の持ち方：unit が p＝パレット（n は1）、b＝箱（n が箱数）
    ===================================================================== */
-const VER='2026-12-11a';
+const VER='2026-12-15a';
 const DEF={name:'集荷1',role:'pick',yellow:5,red:10,test:true,gas:'',key:'',poll:3,lang:'ja'};
 const SIREN_MS=1700;
 const URL_RE=/^https:\/\/script\.google\.com\/(?:a\/[\w.-]+\/)?macros\/s\/[\w-]+\/exec$/;
@@ -725,6 +725,73 @@ async function loadFile(f){
   }catch(e){toast(tt('xerr'))}
 }
 
+/* ---------- 画面が消えていても知らせる（Firebase Cloud Messaging・2026-12-15a） ----------
+   リフトマンの端末で ⚙「この端末で通知を受ける」→ この端末の宛先（トークン）を Apps Script に預ける。
+   集荷が呼ぶと Apps Script が Firebase で「部品の呼び出し」の通知を送る → sw.js が通知に出す → MacroDroid が画面をつける。
+   外部ライブラリは使わず、Firebase の窓口（REST）を fetch で呼ぶ（誤品照合・出荷漏れチェックと同じやり方）。
+   下の値は人に見られてもよい「公開用の番号」（秘密の鍵は Apps Script のスクリプト プロパティ FCM_SA にだけ置く）。 */
+const FCM={apiKey:'AIzaSyDsgLMNU4kryhz6SwgiN-M-3oYTQJKgcjg',project:'itsuwa-shukka',appId:'1:698873933328:web:8dde28f942cb8d6043e495',
+  vapid:'BGzHLDiAVErnnUlrRnZ3AvJEyZ9m_pFCbi_k8frOH3xXnUb9qz2EgUJ0IR9qdjdWz2CIPjp6_x0EgDXuko2-7-k'};
+const PUSH_K='hojuYobiPush'; /* {tok, at, dev}：この端末で通知を受けているか */
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');
+const ub64=t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');t+='='.repeat((4-t.length%4)%4);return Uint8Array.from(atob(t),c=>c.charCodeAt(0))};
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function fcmJ(url,opt){const r=await fetch(url,opt);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
+/* Firebase の宛先（トークン）を作る：①この端末のプッシュの受け口 ②Firebase の端末ID ③宛先の登録 */
+async function fcmToken(){
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(sub&&sub.options&&sub.options.applicationServerKey&&b64u(sub.options.applicationServerKey)!==FCM.vapid){await sub.unsubscribe();sub=null}
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ub64(FCM.vapid)});
+  const fb=crypto.getRandomValues(new Uint8Array(17));fb[0]=0b01110000+(fb[0]%0b00010000);const fid=b64u(fb).substr(0,22);
+  const ins=await fcmJ(`https://firebaseinstallations.googleapis.com/v1/projects/${FCM.project}/installations`,{method:'POST',
+    headers:{'Content-Type':'application/json','x-goog-api-key':FCM.apiKey},body:JSON.stringify({fid,authVersion:'FIS_v2',appId:FCM.appId,sdkVersion:'w:0.6.4'})});
+  const rg=await fcmJ(`https://fcmregistrations.googleapis.com/v1/projects/${FCM.project}/registrations`,{method:'POST',
+    headers:{'Content-Type':'application/json',Accept:'application/json','x-goog-api-key':FCM.apiKey,'x-goog-firebase-installations-auth':'FIS '+ins.authToken.token},
+    body:JSON.stringify({web:{endpoint:sub.endpoint,auth:b64u(sub.getKey('auth')),p256dh:b64u(sub.getKey('p256dh')),applicationPubKey:FCM.vapid}})});
+  if(!rg.token)throw new Error('トークンがもらえませんでした');
+  return rg.token;
+}
+async function pushGas(body){
+  const r=await fetch(S.gas,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(Object.assign({key:S.key,action:'push'},body))});
+  const d=await r.json();
+  if(!d.ok)throw new Error(d.error==='key'?'合言葉がちがいます':d.error==='action'?'Apps Script に「通知.gs」がまだ入っていません':d.error==='nosa'?'Apps Script のスクリプト プロパティ FCM_SA がありません':String(d.error||'NG'));
+  return d;
+}
+/* test=true：登録してすぐテスト通知を送る（⚙ のボタン）。false：だまって登録し直す（7日ごと・名前を変えたとき） */
+async function pushOn(test){
+  const st=m=>{const e=$('#pushSt');if(e)e.textContent=m};
+  try{
+    if(S.test||!S.gas)throw new Error('テストモードを外し、Apps Script のURLと合言葉を入れて「保存」してから押してください');
+    if(!pushOK())throw new Error('この端末・ブラウザでは使えません（Android の Chrome で開いてください）');
+    if(test)st('準備中…');
+    if(await Notification.requestPermission()!=='granted')throw new Error('通知が「許可しない」になっています。Chrome の設定 → サイトの設定 → 通知 で許可してください');
+    const tok=await fcmToken();
+    const old=ld(PUSH_K,null);
+    const d=await pushGas({on:true,dev:S.name,tok,old:old&&old.tok!==tok?old.tok:'',test:!!test});
+    sv(PUSH_K,{tok,at:Date.now(),dev:S.name});
+    if(test){st(d.sent?'テスト通知を送りました。「部品の呼び出し」の通知が出れば成功です（通知を受ける端末：'+d.n+'台）':'登録はできましたが、テスト通知が送れませんでした（'+(d.err||'不明')+'）');}
+    return true;
+  }catch(e){if(test){st('できませんでした：'+(e.message||e));toast('通知の登録ができませんでした')}return false}
+}
+async function pushOff(){
+  const o=ld(PUSH_K,null);localStorage.removeItem(PUSH_K);
+  try{if(o&&S.gas&&!S.test)await pushGas({on:false,dev:o.dev||S.name,tok:o.tok})}catch(e){}
+  try{const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  const e=$('#pushSt');if(e)e.textContent=pushStTxt();toast('この端末の通知をやめました');
+}
+const pushStTxt=()=>{const o=ld(PUSH_K,null);return !pushOK()?'この端末・ブラウザでは使えません':o?'受けています（'+o.dev+'・'+new Date(o.at).toLocaleDateString('ja-JP')+' 登録）':'受けていません'};
+/* 起動したとき：通知を受けている端末は、7日ごと・受け口が消えたとき・名前を変えたときに登録し直す（宛先が古くなって届かなくなるのを防ぐ） */
+async function pushKeep(){
+  const o=ld(PUSH_K,null);if(!o||S.test||!S.gas||!pushOK()||Notification.permission!=='granted')return;
+  let need=Date.now()-(o.at||0)>7*86400000||o.dev!==S.name;
+  try{const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();if(!sub)need=true}catch(e){need=true}
+  if(need)pushOn(false);
+}
+/* 画面を見たら、出ている「部品の呼び出し」の通知は片づける（ツールの画面のあんどんで見えるため） */
+function pushClear(){if(!pushOK())return;navigator.serviceWorker.getRegistration().then(r=>r&&r.getNotifications({tag:'hoju-yobi'})).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pushClear()});
+
 /* ---------- 設定 ---------- */
 function openSet(){
   dlg(`<h3>⚙</h3>
@@ -740,6 +807,10 @@ function openSet(){
   <label class="l">Apps Script のURL（https://script.google.com/…/exec）</label><input id="sGas" value="${esc(S.gas)}">
   <label class="l">合言葉</label><input id="sKey" type="password" value="${esc(S.key)}">
   <label class="l">読み直す間かく（秒）</label><select id="sPoll"><option>3</option><option>5</option><option>10</option></select>
+  <label class="l">画面が消えていても知らせる（リフトマンの端末だけ。Wi-Fi が必要）</label>
+  <div id="pushSt" style="color:#7dd3fc;font-size:.9rem">${esc(pushStTxt())}</div>
+  <div style="display:flex;gap:.5rem;margin-top:.3rem"><button class="ok-b" style="flex:2;border-radius:.5rem" onclick="pushOn(true)">この端末で通知を受ける（テスト通知も送る）</button><button style="flex:1;border-radius:.5rem" onclick="pushOff()">やめる</button></div>
+  <div style="color:#94a3b8;font-size:.85rem;margin-top:.2rem">先に URL・合言葉を入れて「保存」してから押してください。通知の題名は「部品の呼び出し」（MacroDroid はこの言葉で画面をつけます）。</div>
   <div class="btns"><button onclick="dlg()">閉じる</button><button class="ok-b" onclick="saveSet()">保存</button></div>`);
   $('#sRole').value=S.role;$('#sPoll').value=String(S.poll);
   $('#sFile').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0])};
@@ -786,7 +857,7 @@ if(!master.length&&S.test)master=[1,2,3,4,5,6].map(i=>({hin:'TEST-0'+i,pn:'SAMPL
 (function(){const g=n=>Array.from({length:n},()=>`${Math.random()*100}vw ${Math.random()*100}vh rgba(${180+Math.random()*75|0},240,255,${(.3+Math.random()*.7).toFixed(2)})`).join(',');
   document.documentElement.style.setProperty('--sh1',g(90));document.documentElement.style.setProperty('--sh2',g(30))})();
 document.documentElement.lang=S.lang;
-render();restartTimer();
+render();restartTimer();pushKeep();pushClear();
 </script>
 </body>
 </html>

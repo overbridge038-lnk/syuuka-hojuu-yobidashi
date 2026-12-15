@@ -9,11 +9,12 @@
 
 ## ファイル
 - `index.html`：ツール本体（1ファイル。CSS・JS・スタート画面の画像はすべてこの中）
-- `Code.gs`：**リポジトリに入れない**。Apps Script 側にだけ置く（手元の控えはユーザーが持つ）
+- `sw.js`：通知の受け口（サービスワーカー）。届いた「部品の呼び出し」を通知に出すだけ。fetch（キャッシュ）は扱わない。2026-12-15 にユーザーの了承を得て、1ファイルの決まりの例外として足した
+- `Code.gs`・`通知.gs`：**リポジトリに入れない**。Apps Script 側にだけ置く（手元の控えはユーザーが持つ）
 
 ## 決まりごと（必ず守る）
 - **Public リポジトリ**：Apps Script の URL・合言葉・スプレッドシートID・品番マスタの実物（背番一覧.xlsx）・客先名は入れない。URL と合言葉は各端末の ⚙（localStorage）にだけ保存する。
-- 1ファイルの HTML、外部ライブラリ・CDN・外部通信なし（オフラインでも開ける）。
+- 1ファイルの HTML（例外は `sw.js` だけ）、外部ライブラリ・CDN なし（オフラインでも開ける）。外部への通信は Apps Script と、⚙「この端末で通知を受ける」を押したときの Firebase（googleapis.com）だけ。
 - 直したら、見出しの `ver`（`<small>ver …</small>`）・`const VER`・先頭コメントの ver を今日の日付にそろえて上げる（例：2026-12-08k → 次は 2026-12-09a）。
 - 「仕組み」ではなく、ひらがなの「しくみ」。
 - 文字は `word-break:auto-phrase`（1〜2文字だけ次の行に送られる改行にしない）。
@@ -22,7 +23,7 @@
 - 数量：パレット（unit:'p'、n=1 か 2。基本は1枚、「2枚」を選べる。呼んだら1枚に戻す。2枚は橙で目立たせる）か箱（unit:'b'、n=箱数・整数）。
 - 「行きます」はタップで決定（押すと運搬中になり、あんどんから消える）。消えたあとに次の呼び出しを続けて受けないよう、0.6秒は次のタップを受けつけない。
 - 動きは CSS の transform／opacity 中心。`prefers-reduced-motion` では止める（あんどんの点滅だけは止めない）。
-- **localStorage のキー名は変えない**：`hojuYobiCfg` `hojuYobiMaster` `hojuYobiJobs` `hojuYobiOutbox` `hojuYobiTestJobs` `hojuYobiMasterU` `hojuYobiMasterOut`
+- **localStorage のキー名は変えない**：`hojuYobiCfg` `hojuYobiMaster` `hojuYobiJobs` `hojuYobiOutbox` `hojuYobiTestJobs` `hojuYobiMasterU` `hojuYobiMasterOut` `hojuYobiPush`
 - PR は頼まれたときだけ。
 
 ## しくみ
@@ -34,6 +35,13 @@
 - 資材の欄（列の上、横いっぱい）：［空パレット］［TP331空箱］［TP332空箱］［呼ぶ］（呼ぶ＝品番なしでリフトマンに来てもらう）。ツールに組み込み（背番一覧には入れない。Excel の同じ名前の行は読み込みで飛ばす）。数は選ばない（n=1）。hin は「空パレット」「TP331空箱」「TP332空箱」「呼び出しのみ」の日本語で持ち、画面は4言語で出す。
 - ボタンの並び：上に資材の欄、その下に 塗装＝左、脱脂＝右（背番一覧の工法で仕分け）。それぞれ背番のアルファベット順。「その他」の欄はない（工法が空の背番は出さず、赤い注意で件数を出す）。工法の表示は、どの言葉のときも「塗装/TOSOU」「脱脂/DASSHI」「資材/SHIZAI」と両方。工法の書き方のゆれ（「塗装 」「TOSOU」など）はそろえる。工法が入っていない背番があると赤い注意を出す。サーバーの一覧に工法が1つもなく端末の一覧にはあるときは、工法を足して送り直す（1回）。
 - テストモード（⚙ で切りかえ、はじめはオン）：この端末だけ・Wi-Fi 不要。上の「テスト：集荷／リフトマン／事務所」で役わりを切りかえ、2タブで2台のふりができる。
+
+## 画面が消えていても知らせる（Firebase Cloud Messaging・ver 2026-12-15a〜）
+- 無料。Firebase プロジェクト itsuwa-shukka（誤品照合・出荷漏れチェックと同じ）の FCM を使う。Firestore は使わない（読み取りの無料枠に関係しない）。
+- リフトの端末：⚙「この端末で通知を受ける」→ 通知の許可 → `sw.js` を登録 → プッシュの受け口を作る → Firebase の REST（firebaseinstallations・fcmregistrations。外部ライブラリなし）で宛先（トークン）をもらう → GAS に `{action:'push', on, dev, tok, old, test}` で預ける。`hojuYobiPush`（{tok, at, dev}）に残し、7日ごと・名前を変えたとき・受け口が消えたときに起動時に登録し直す（`pushKeep`）。画面を見たら通知は片づける（`pushClear`）。
+- `const FCM` の apiKey・appId・VAPID 公開鍵は公開してよい番号（apiKey は github.io からの呼び出しに限られている）。秘密の鍵（サービスアカウントの .json）は GAS のスクリプト プロパティ `FCM_SA` にだけ置く。
+- GAS：別ファイル `通知.gs`。Code.gs の `doPost` を `doPostMain_` に名前を変え、通知.gs の `doPost` が前後に仕事を足す。upsert で新しく st:'wait' になったものを、PUSH（スクリプト プロパティ、端末名→宛先）の全部に送る（同じ id は CacheService で6時間に1回）。題名は「部品の呼び出し」で固定（MacroDroid がこの言葉で画面をつける）。webpush data {title, body}、Urgency high、TTL 600。届かない宛先（404 UNREGISTERED）は消す。`pushCheck()` で準備の確認。
+- リフトの端末の MacroDroid：きっかけ＝通知（Chrome・「部品の呼び出し」を含む）→ 画面をオン → Chrome を起動。
 
 ## スタート画面（`#earth-start-overlay`）
 - 「画面をタッチして開始」：タップ／クリック／Enter／Space で `unlockAudio()`（音の準備）・`keepAwake()`（画面を消さない）・`checkAndon()` → `.out` でフェードアウト → `.hide`。ブラウザは人が一度さわるまで音を出せないため必須。
